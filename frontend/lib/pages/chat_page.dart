@@ -64,7 +64,6 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
     }
 
     final historico = await ApiService.buscarHistorico(
-      auth.id!,
       widget.ringo.nome,
       token: auth.token,
     );
@@ -273,8 +272,6 @@ Future<void> _enviarMensagem() async {
   final agora = TimeOfDay.now();
   final hora =
       '${agora.hour.toString().padLeft(2, '0')}:${agora.minute.toString().padLeft(2, '0')}';
-
-  final indiceMensagem = _mensagens.length;
 
   setState(() {
     _mensagens.add({

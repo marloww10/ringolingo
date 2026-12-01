@@ -1,11 +1,35 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:ringolingo/models/cena_model.dart';
 import 'package:ringolingo/models/conquista_model.dart';
 import 'package:ringolingo/models/missao_model.dart';
 import 'package:ringolingo/models/ringo_model.dart';
+import 'package:ringolingo/providers/auth_provider.dart';
+import 'package:ringolingo/services/sessao_service.dart';
+import 'package:ringolingo/l10n/l10n.dart';
 
 class ApiService {
-  static const String baseUrl = "https://ringolingo.onrender.com";
+  /// Endereço do backend. Para testar com o backend local:
+  ///   flutter run --dart-define=API_URL=http://10.0.2.2:5269
+  /// (10.0.2.2 é o "localhost" do computador visto de dentro do emulador)
+  static const String baseUrl = String.fromEnvironment(
+    'API_URL',
+    defaultValue: 'https://ringolingo.onrender.com',
+  );
+
+  /// Imagens do backend vêm como caminho ("/personas/x.png"); links
+  /// completos (https://...) passam direto.
+  static String urlImagem(String caminho) =>
+      caminho.startsWith('/') ? '$baseUrl$caminho' : caminho;
+
+  /// Se o backend responder 401 (token expirado, ou usuário que não existe
+  /// mais — ex.: banco recriado), encerra a sessão e volta para o login.
+  /// Antes o app ficava "logado" com dados quebrados para sempre.
+  static void verificarSessao(http.Response response) {
+    if (response.statusCode == 401 && AuthProvider().estaLogado) {
+      SessaoService.sair(aviso: Textos.atual.erroSessaoExpirada);
+    }
+  }
 
   static Future<List<RingoModel>?> buscarPersonas() async {
     try {
@@ -31,6 +55,7 @@ class ApiService {
             headers: {'Authorization': 'Bearer $token'},
           )
           .timeout(const Duration(seconds: 10));
+      verificarSessao(response);
 
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);
@@ -42,21 +67,29 @@ class ApiService {
     }
   }
 
+  /// Busca uma página do histórico (mais recentes primeiro, como o backend
+  /// devolve). Retorna null em caso de erro.
   static Future<List<Map<String, dynamic>>?> buscarHistorico(
-    int usuarioId,
     String nomePersona, {
     String? token,
+    int page = 1,
+    int pageSize = 30,
   }) async {
     try {
-      final uri = Uri.parse(
-        '$baseUrl/Chat/Historico?NomePersona=${Uri.encodeComponent(nomePersona)}',
+      final uri = Uri.parse('$baseUrl/Chat/Historico').replace(
+        queryParameters: {
+          'NomePersona': nomePersona,
+          'page': '$page',
+          'pageSize': '$pageSize',
+        },
       );
       final response = await http
           .get(
             uri,
             headers: {if (token != null) 'Authorization': 'Bearer $token'},
           )
-          .timeout(const Duration(seconds: 10));
+          .timeout(const Duration(seconds: 15));
+      verificarSessao(response);
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);
         return data.cast<Map<String, dynamic>>();
@@ -75,6 +108,7 @@ class ApiService {
             headers: {'Authorization': 'Bearer $token'},
           )
           .timeout(const Duration(seconds: 10));
+      verificarSessao(response);
 
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);
@@ -86,33 +120,26 @@ class ApiService {
     }
   }
 
-  static Future<bool> salvarFcmToken(int usuarioId, String fcmToken) async {
+  /// Salva a URL da foto de perfil. Devolve null se deu certo, ou a
+  /// mensagem de erro para mostrar ao usuário.
+  static Future<String?> atualizarFoto(String token, String fotoUrl) async {
     try {
       final response = await http
           .put(
-            Uri.parse('$baseUrl/Usuario/FcmToken?usuarioId=$usuarioId'),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({'fcmToken': fcmToken}),
-          )
-          .timeout(const Duration(seconds: 10));
-      return response.statusCode == 200;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  static Future<bool> atualizarFoto(int usuarioId, String fotoUrl) async {
-    try {
-      final response = await http
-          .put(
-            Uri.parse('$baseUrl/Usuario/Foto?usuarioId=$usuarioId'),
-            headers: {'Content-Type': 'application/json'},
+            Uri.parse('$baseUrl/Usuario/Foto'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
             body: jsonEncode({'fotoUrl': fotoUrl}),
           )
-          .timeout(const Duration(seconds: 10));
-      return response.statusCode == 200;
+          .timeout(const Duration(seconds: 15));
+      verificarSessao(response);
+      if (response.statusCode == 200) return null;
+      if (response.statusCode == 400) return Textos.atual.fotoInvalida;
+      return Textos.atual.erroSalvarFoto('${response.statusCode}');
     } catch (e) {
-      return false;
+      return Textos.atual.semConexao;
     }
   }
 
@@ -136,13 +163,28 @@ class ApiService {
           .timeout(const Duration(seconds: 10));
 
       final body = jsonDecode(response.body);
+      final sucesso = body['status'] == true;
+      final t = Textos.atual;
+      final mensagem = body['mensagem']?.toString() ?? '';
       return ApiResponse(
-        sucesso: body['status'] == true,
-        mensagem: body['mensagem'] ?? 'Erro desconhecido',
+        sucesso: sucesso,
+        mensagem: sucesso
+            ? ''
+            : response.statusCode == 429
+            ? t.muitasTentativas
+            : mensagem == 'Nome/email já existentes'
+            ? t.cadastroJaExiste
+            : mensagem.startsWith('A senha')
+            ? t.senhaFraca
+            : mensagem.startsWith('O nome')
+            ? t.nomeTamanho
+            : mensagem.startsWith('E-mail')
+            ? t.emailInvalido
+            : t.erroGenerico,
         dados: body['dados'],
       );
     } catch (e) {
-      return ApiResponse(sucesso: false, mensagem: 'Erro de conexão: $e');
+      return ApiResponse(sucesso: false, mensagem: Textos.atual.semConexao);
     }
   }
 
@@ -161,98 +203,113 @@ class ApiService {
 
       final body = jsonDecode(response.body);
       final dados = body['dados'];
+      final sucesso = body['status'] == true;
       return ApiResponse(
-        sucesso: body['status'] == true,
-        mensagem: body['mensagem'] ?? 'Erro desconhecido',
+        sucesso: sucesso,
+        mensagem: sucesso
+            ? ''
+            : response.statusCode == 429
+            ? Textos.atual.muitasTentativas
+            : body['mensagem'] == 'Credencias inválidadas'
+            ? Textos.atual.loginInvalido
+            : Textos.atual.erroGenerico,
         dados: dados,
       );
     } catch (e) {
-      return ApiResponse(sucesso: false, mensagem: 'Erro de conexão: $e');
+      return ApiResponse(sucesso: false, mensagem: Textos.atual.semConexao);
     }
   }
 
+  static Future<ApiResponse> enviarMensagem({
+    required String token,
+    required String conteudo,
+    required String persona,
+  }) => _postComIa('/Chat/EnviarMensagem', token, {
+    'conteudo': conteudo,
+    'nomePersona': persona,
+  });
 
-static Future<ApiResponse> enviarMensagem({
-  required String token,
-  required String conteudo,
-  required String persona,
-}) async {
-  try {
-    final response = await http
-        .post(
-          Uri.parse('$baseUrl/Chat/EnviarMensagem'),
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer $token',
-          },
-          body: jsonEncode({
-            'conteudo': conteudo,
-            'nomePersona': persona,
-          }),
-        )
-        .timeout(const Duration(seconds: 60));
+  /// Começa uma cena (o Ringo manda a primeira fala) ou continua a que está
+  /// em andamento. `dados`: sessaoId, passosFeitos, concluida, mensagens.
+  static Future<ApiResponse> iniciarCena({
+    required String token,
+    required String persona,
+    required String cenaId,
+    bool recomecar = false,
+  }) => _postComIa('/Chat/Cenas/Iniciar', token, {
+    'nomePersona': persona,
+    'cenaId': cenaId,
+    'recomecar': recomecar,
+  }, sucesso: (dados) => dados?['sessaoId'] is int);
 
-    dynamic body;
+  /// Mensagem dentro da cena. Além da resposta, `dados` traz passosFeitos,
+  /// concluida, xpGanho, xpJaGanhoHoje e (no fim) o resumo.
+  static Future<ApiResponse> enviarNaCena({
+    required String token,
+    required int sessaoId,
+    required String conteudo,
+  }) => _postComIa('/Chat/Cenas/Enviar', token, {
+    'sessaoId': sessaoId,
+    'conteudo': conteudo,
+  });
 
+  /// POST que depende da IA: espera até 60 s e traduz os erros para o
+  /// idioma do app. Por padrão, sucesso = veio "respostaIa".
+  static Future<ApiResponse> _postComIa(
+    String caminho,
+    String token,
+    Map<String, Object?> corpo, {
+    bool Function(Map<String, dynamic>? dados)? sucesso,
+  }) async {
     try {
-      body = jsonDecode(response.body);
-    } on FormatException {
-      body = null;
-    }
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl$caminho'),
+            headers: _cabecalhos(token),
+            body: jsonEncode(corpo),
+          )
+          .timeout(const Duration(seconds: 60));
+      verificarSessao(response);
 
-    final Map<String, dynamic>? dados =
-        body is Map ? Map<String, dynamic>.from(body) : null;
+      final body = _json(response);
+      final Map<String, dynamic>? dados = body is Map
+          ? Map<String, dynamic>.from(body)
+          : null;
+      final sucessoHttp =
+          response.statusCode >= 200 && response.statusCode < 300;
+      final respostaIa = dados?['respostaIa']?.toString().trim() ?? '';
 
-    final sucessoHttp =
-        response.statusCode >= 200 && response.statusCode < 300;
+      final deuCerto = sucesso != null ? sucesso(dados) : respostaIa.isNotEmpty;
+      if (sucessoHttp && deuCerto) {
+        return ApiResponse(sucesso: true, mensagem: respostaIa, dados: dados);
+      }
 
-    final respostaIa = dados?['respostaIa']?.toString().trim() ?? '';
+      // Mensagem no idioma do app (o servidor responde em português).
+      final t = Textos.atual;
+      final mensagemErro = switch (response.statusCode) {
+        401 => t.erroSessaoExpirada,
+        403 => t.ringoBloqueado,
+        409 => t.cenaJaTerminou,
+        429 => t.limiteMensagens,
+        400 => t.mensagemInvalida,
+        503 => t.ringoIndisponivel,
+        _ => t.erroComCodigo('${response.statusCode}'),
+      };
 
-    if (sucessoHttp && respostaIa.isNotEmpty) {
       return ApiResponse(
-        sucesso: true,
-        mensagem: respostaIa,
-        dados: dados,
+        sucesso: false,
+        mensagem: mensagemErro,
+        dados: {...?dados, 'statusCode': response.statusCode},
+      );
+    } catch (e) {
+      return ApiResponse(
+        sucesso: false,
+        mensagem: e.toString().contains('TimeoutException')
+            ? Textos.atual.servidorDemorou
+            : Textos.atual.semConexao,
       );
     }
-
-    String mensagemErro =
-        dados?['mensagem']?.toString() ??
-        dados?['message']?.toString() ??
-        dados?['erro']?.toString() ??
-        dados?['title']?.toString() ??
-        '';
-
-    if (mensagemErro.isEmpty) {
-      mensagemErro = response.statusCode == 401
-          ? 'Sessão inválida. Faça login novamente.'
-          : response.statusCode == 403
-              ? 'Você não tem autorização para enviar mensagens.'
-              : response.statusCode == 429
-                  ? 'Limite de mensagens atingido. Tente novamente em instantes.'
-                  : 'A API retornou HTTP ${response.statusCode} sem uma resposta válida.';
-    }
-
-    return ApiResponse(
-      sucesso: false,
-      mensagem: mensagemErro,
-      dados: {
-        ...?dados,
-        'statusCode': response.statusCode,
-      },
-    );
-  } catch (e) {
-    return ApiResponse(
-      sucesso: false,
-      mensagem: e is http.ClientException
-          ? 'Não foi possível conectar à API.'
-          : e.toString().contains('TimeoutException')
-              ? 'A API demorou demais para responder.'
-              : 'Falha na comunicação com a API: $e',
-    );
   }
-}
-
 
   static Future<int> buscarStreak(String token) async {
     try {
@@ -262,6 +319,7 @@ static Future<ApiResponse> enviarMensagem({
             headers: {'Authorization': 'Bearer $token'},
           )
           .timeout(const Duration(seconds: 10));
+      verificarSessao(response);
 
       if (response.statusCode == 200) {
         final body = jsonDecode(response.body);
@@ -281,6 +339,7 @@ static Future<ApiResponse> enviarMensagem({
             headers: {'Authorization': 'Bearer $token'},
           )
           .timeout(const Duration(seconds: 10));
+      verificarSessao(response);
 
       if (response.statusCode == 200) {
         final body = jsonDecode(response.body);
@@ -292,6 +351,296 @@ static Future<ApiResponse> enviarMensagem({
         );
       }
       return null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /// Última mensagem de cada conversa: { nomePersona: {conteudo, ehIa} }.
+  static Future<Map<String, Map<String, dynamic>>> buscarUltimasMensagens(
+    String token,
+  ) async {
+    try {
+      final response = await http
+          .get(
+            Uri.parse('$baseUrl/Chat/Ultimas'),
+            headers: {'Authorization': 'Bearer $token'},
+          )
+          .timeout(const Duration(seconds: 15));
+      verificarSessao(response);
+      if (response.statusCode != 200) return {};
+      final lista = jsonDecode(response.body);
+      if (lista is! List) return {};
+      return {
+        for (final item in lista.whereType<Map<String, dynamic>>())
+          if (item['nomePersona'] is String)
+            item['nomePersona'] as String: item,
+      };
+    } catch (e) {
+      return {};
+    }
+  }
+
+  /// Frases que o Ringo corrigiu (mais recentes primeiro). null = erro.
+  static Future<List<Map<String, dynamic>>?> buscarCorrecoes(
+    String token, {
+    int page = 1,
+    int pageSize = 30,
+  }) async {
+    try {
+      final uri = Uri.parse(
+        '$baseUrl/Chat/Correcoes',
+      ).replace(queryParameters: {'page': '$page', 'pageSize': '$pageSize'});
+      final response = await http
+          .get(uri, headers: {'Authorization': 'Bearer $token'})
+          .timeout(const Duration(seconds: 15));
+      verificarSessao(response);
+      if (response.statusCode != 200) return null;
+      final lista = jsonDecode(response.body);
+      return lista is List
+          ? lista.whereType<Map<String, dynamic>>().toList()
+          : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /// Tradução de uma palavra como usada na frase. null = erro.
+  static Future<({String traducao, String explicacao})?> traduzirPalavra(
+    String token,
+    String palavra,
+    String frase,
+  ) async {
+    try {
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl/Chat/Traduzir'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode({'palavra': palavra, 'frase': frase}),
+          )
+          .timeout(const Duration(seconds: 20));
+      verificarSessao(response);
+      if (response.statusCode != 200) return null;
+      final body = jsonDecode(response.body);
+      if (body is! Map || body['traducao'] is! String) return null;
+      return (
+        traducao: body['traducao'] as String,
+        explicacao: (body['explicacao'] ?? '').toString(),
+      );
+    } catch (e) {
+      return null;
+    }
+  }
+
+  static Map<String, String> _cabecalhos(String token) => {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer $token',
+  };
+
+  static dynamic _json(http.Response r) {
+    try {
+      return jsonDecode(r.body);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Todas as cenas, com o estado de cada uma (feita hoje, em andamento, bloqueada).
+  static Future<List<CenaModel>?> buscarCenas(String token) async {
+    try {
+      final r = await http
+          .get(Uri.parse('$baseUrl/Chat/Cenas'), headers: _cabecalhos(token))
+          .timeout(const Duration(seconds: 15));
+      verificarSessao(r);
+      final corpo = _json(r);
+      return r.statusCode == 200 && corpo is List
+          ? corpo
+                .whereType<Map<String, dynamic>>()
+                .map(CenaModel.fromJson)
+                .toList()
+          : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Denuncia uma resposta do Ringo. true = enviada.
+  static Future<bool> denunciar(
+    String token, {
+    required String persona,
+    required String conteudo,
+    required String motivo,
+  }) async {
+    try {
+      final r = await http
+          .post(
+            Uri.parse('$baseUrl/Chat/Denunciar'),
+            headers: _cabecalhos(token),
+            body: jsonEncode({
+              'nomePersona': persona,
+              'conteudo': conteudo,
+              'motivo': motivo,
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
+      verificarSessao(r);
+      return r.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Apaga a conta e todos os dados. true = apagada.
+  static Future<bool> excluirConta(String token) async {
+    try {
+      final r = await http
+          .delete(Uri.parse('$baseUrl/Usuario'), headers: _cabecalhos(token))
+          .timeout(const Duration(seconds: 20));
+      return r.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Resumo dos últimos 7 dias. null = erro.
+  static Future<Map<String, dynamic>?> buscarResumo(String token) async {
+    try {
+      final r = await http
+          .get(
+            Uri.parse('$baseUrl/Usuario/Resumo'),
+            headers: _cabecalhos(token),
+          )
+          .timeout(const Duration(seconds: 15));
+      verificarSessao(r);
+      final corpo = _json(r);
+      return r.statusCode == 200 && corpo is Map<String, dynamic>
+          ? corpo
+          : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Meu código de amigo e meus amigos: {codigo, amigos: [...]}. null = erro.
+  static Future<Map<String, dynamic>?> buscarAmigos(String token) async {
+    try {
+      final r = await http
+          .get(
+            Uri.parse('$baseUrl/Usuario/Amigos'),
+            headers: _cabecalhos(token),
+          )
+          .timeout(const Duration(seconds: 15));
+      verificarSessao(r);
+      final corpo = _json(r);
+      return r.statusCode == 200 && corpo is Map<String, dynamic>
+          ? corpo
+          : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Adiciona um amigo pelo código. Devolve null se deu certo, ou o erro.
+  static Future<String?> adicionarAmigo(String token, String codigo) async {
+    try {
+      final r = await http
+          .post(
+            Uri.parse('$baseUrl/Usuario/Amigos'),
+            headers: _cabecalhos(token),
+            body: jsonEncode({'codigo': codigo}),
+          )
+          .timeout(const Duration(seconds: 15));
+      verificarSessao(r);
+      if (r.statusCode == 200) return null;
+      return r.statusCode == 400
+          ? Textos.atual.codigoInvalido
+          : Textos.atual.erroGenerico;
+    } catch (_) {
+      return Textos.atual.semConexao;
+    }
+  }
+
+  static Future<bool> removerAmigo(String token, int amigoId) async {
+    try {
+      final r = await http
+          .delete(
+            Uri.parse('$baseUrl/Usuario/Amigos/$amigoId'),
+            headers: _cabecalhos(token),
+          )
+          .timeout(const Duration(seconds: 15));
+      verificarSessao(r);
+      return r.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Idiomas salvos na conta: {aprendizado, nativo}. null = erro.
+  static Future<Map<String, dynamic>?> buscarIdiomas(String token) async {
+    try {
+      final r = await http
+          .get(
+            Uri.parse('$baseUrl/Usuario/Idiomas'),
+            headers: _cabecalhos(token),
+          )
+          .timeout(const Duration(seconds: 15));
+      verificarSessao(r);
+      final corpo = _json(r);
+      return r.statusCode == 200 && corpo is Map<String, dynamic>
+          ? corpo
+          : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Salva o idioma praticado e o idioma do app na conta.
+  static Future<bool> atualizarIdiomas(
+    String token, {
+    required String aprendizado,
+    required String nativo,
+  }) async {
+    try {
+      final response = await http
+          .put(
+            Uri.parse('$baseUrl/Usuario/Idiomas'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode({'aprendizado': aprendizado, 'nativo': nativo}),
+          )
+          .timeout(const Duration(seconds: 15));
+      verificarSessao(response);
+      return response.statusCode == 200;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /// Ranking 'geral', 'semanal' ou 'mensal'. Devolve o objeto 'dados' do
+  /// backend ({top3, usuarioAtual}) ou null se der erro.
+  static Future<Map<String, dynamic>?> buscarRanking(
+    String token,
+    String tipo, {
+    bool soAmigos = false,
+  }) async {
+    try {
+      final uri = Uri.parse('$baseUrl/Usuario/Ranking').replace(
+        queryParameters: {'tipo': tipo, if (soAmigos) 'escopo': 'amigos'},
+      );
+      final response = await http
+          .get(uri, headers: {'Authorization': 'Bearer $token'})
+          .timeout(const Duration(seconds: 15));
+      verificarSessao(response);
+      if (response.statusCode != 200) return null;
+
+      final body = jsonDecode(response.body);
+      final dados = body is Map ? body['dados'] : null;
+      return dados is Map<String, dynamic> ? dados : null;
     } catch (e) {
       return null;
     }
@@ -314,6 +663,7 @@ static Future<ApiResponse> enviarMensagem({
             },
           )
           .timeout(const Duration(seconds: 10));
+      verificarSessao(response);
       return response.statusCode == 200;
     } catch (e) {
       return false;

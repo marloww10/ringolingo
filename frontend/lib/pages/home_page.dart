@@ -1013,7 +1013,7 @@ class _HomePageState extends State<HomePage> {
         children: [
           Row(
             children: [
-              Text(missao.icone, style: const TextStyle(fontSize: 24)),
+              const Icon(Icons.flag_outlined, size: 24),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(

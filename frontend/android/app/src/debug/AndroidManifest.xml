@@ -4,4 +4,7 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Só para testar com o servidor local (http://10.0.2.2:5269).
+         A versão de produção aceita apenas HTTPS. -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>
