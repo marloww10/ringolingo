@@ -202,7 +202,32 @@ public class SegurancaTests
         Assert.DoesNotContain('\u0007', db.Usuarios.Single().Nome);
     }
 
-    // ---------------------------------------------------------------- chat
+    // ---------------------------------------------------------------- amigos e foto
+
+    [Fact]
+    public void Codigo_de_amigo_e_aleatorio_e_aceita_variacoes_de_digitacao()
+    {
+        var codigos = Enumerable.Range(0, 200).Select(_ => Seguranca.NovoCodigoAmigo()).ToList();
+        Assert.Equal(200, codigos.Distinct().Count());
+        var codigo = codigos[0];
+        Assert.Matches("^RINGO-[A-Z2-9]{8}$", codigo);
+        Assert.Equal(codigo, Seguranca.NormalizarCodigoAmigo(codigo.ToLowerInvariant().Replace("-", " ")));
+        Assert.Null(Seguranca.NormalizarCodigoAmigo("RINGO-J3P")); // formato antigo (calculado pelo Id)
+        Assert.Null(Seguranca.NormalizarCodigoAmigo("' OR 1=1 --"));
+    }
+
+    [Theory]
+    [InlineData("http://rastreador.exemplo/pixel.png", false)]
+    [InlineData("https://rastreador.exemplo/pixel.png", false)]
+    [InlineData("https://googleusercontent.com.atacante.com/x.png", false)]
+    [InlineData("https://user:senha@lh3.googleusercontent.com/a/x", false)]
+    [InlineData("https://lh3.googleusercontent.com:8443/a/x", false)]
+    [InlineData("javascript:alert(1)", false)]
+    [InlineData("https://lh3.googleusercontent.com/a/ACg8ocK", true)]
+    public void Foto_externa_so_da_conta_google(string url, bool permitida)
+    {
+        Assert.Equal(permitida, Seguranca.FotoExternaPermitida(url));
+    }
 
     private static T ComUsuario<T>(T controller, int usuarioId) where T : ControllerBase
     {
@@ -216,6 +241,47 @@ public class SegurancaTests
         return controller;
     }
 
+    [Fact]
+    public async Task So_adiciona_amigo_com_o_codigo_que_a_pessoa_compartilhou()
+    {
+        var db = BancoDeTeste.Criar();
+        var ana = BancoDeTeste.NovoUsuario(db);
+        var beto = BancoDeTeste.NovoUsuario(db);
+        var xp = new XpService(db);
+        var deAna = ComUsuario(new UsuarioController(xp, db), ana.Id);
+        var deBeto = ComUsuario(new UsuarioController(xp, db), beto.Id);
+
+        // Código "calculado" do jeito antigo não funciona mais.
+        var antigo = await deAna.AdicionarAmigo(new AdicionarAmigoDto { Codigo = "RINGO-" + (beto.Id * 7919 + 1000) });
+        Assert.IsType<BadRequestObjectResult>(antigo);
+
+        // O código real é aleatório e não muda entre chamadas.
+        await deBeto.ListarAmigos();
+        var codigoDoBeto = db.Usuarios.Single(u => u.Id == beto.Id).CodigoAmigo!;
+        await deBeto.ListarAmigos();
+        Assert.Equal(codigoDoBeto, db.Usuarios.Single(u => u.Id == beto.Id).CodigoAmigo);
+
+        Assert.IsType<OkObjectResult>(await deAna.AdicionarAmigo(new AdicionarAmigoDto { Codigo = codigoDoBeto }));
+        Assert.Equal(2, db.Amizades.Count());
+    }
+
+    [Fact]
+    public async Task Foto_de_ringo_bloqueado_ou_link_qualquer_e_recusada()
+    {
+        var db = BancoDeTeste.Criar();
+        db.Personas.Add(new Persona { Nome = "Garçom", Descricao = "x", ImagemUrl = "/personas/garcom.png", NivelNecessario = 1 });
+        db.Personas.Add(new Persona { Nome = "Boyfriend", Descricao = "x", ImagemUrl = "/personas/bf.png", NivelNecessario = 3 });
+        db.SaveChanges();
+        var aluno = BancoDeTeste.NovoUsuario(db, nivel: 1);
+        var c = ComUsuario(new UsuarioController(new XpService(db), db), aluno.Id);
+
+        Assert.IsType<OkObjectResult>(await c.AtualizarFoto(new AtualizarFotoDto { FotoUrl = "/personas/garcom.png" }));
+        Assert.IsType<BadRequestObjectResult>(await c.AtualizarFoto(new AtualizarFotoDto { FotoUrl = "/personas/bf.png" }));
+        Assert.IsType<BadRequestObjectResult>(await c.AtualizarFoto(new AtualizarFotoDto { FotoUrl = "http://rastreador.exemplo/p.png" }));
+        Assert.Equal("/personas/garcom.png", db.Usuarios.Single().FotoUrl);
+    }
+
+    // ---------------------------------------------------------------- chat
 
     private sealed class IaQueNaoPodeSerChamada : IApiService
     {

@@ -1,5 +1,6 @@
 using System.Net.Mail;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
@@ -7,7 +8,7 @@ namespace Ringolingo.Service
 {
     /// <summary>
     /// Regras de segurança num lugar só (e testáveis): cadastro, e-mail,
-    /// token e login social.
+    /// token, código de amigo, foto de perfil e login social.
     /// </summary>
     public static class Seguranca
     {
@@ -99,6 +100,47 @@ namespace Ringolingo.Service
         }
 
         // ------------------------------------------------------------------
+        // Código de amigo
+        // ------------------------------------------------------------------
+
+        // Sem letras/números que se confundem (0/O, 1/I/L).
+        private const string AlfabetoCodigo = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+        private const int TamanhoCodigo = 8; // 31^8 ≈ 850 bilhões de combinações
+
+        /// <summary>
+        /// Código aleatório (antes era calculado a partir do Id, e qualquer um
+        /// conseguia o código de todo mundo).
+        /// </summary>
+        public static string NovoCodigoAmigo() =>
+            "RINGO-" + RandomNumberGenerator.GetString(AlfabetoCodigo, TamanhoCodigo);
+
+        /// <summary>"ringo-abcd 2345" → "RINGO-ABCD2345"; null se não tiver o formato.</summary>
+        public static string? NormalizarCodigoAmigo(string? codigo)
+        {
+            var c = new string((codigo ?? "").ToUpperInvariant().Where(char.IsLetterOrDigit).ToArray());
+            if (c.StartsWith("RINGO", StringComparison.Ordinal)) c = c[5..];
+            return c.Length == TamanhoCodigo && c.All(AlfabetoCodigo.Contains) ? "RINGO-" + c : null;
+        }
+
+        // ------------------------------------------------------------------
+        // Foto de perfil
+        // ------------------------------------------------------------------
+
+        /// <summary>
+        /// Fora as imagens dos Ringos, só aceita a foto da conta Google (https).
+        /// Um link qualquer aparecia para outros usuários no ranking: dava para
+        /// mostrar imagem imprópria ou descobrir o IP de quem abrisse o ranking.
+        /// </summary>
+        public static bool FotoExternaPermitida(string url)
+        {
+            if (url.Length > 500 || !Uri.TryCreate(url, UriKind.Absolute, out var uri)) return false;
+            return uri.Scheme == Uri.UriSchemeHttps
+                   && uri.IsDefaultPort
+                   && string.IsNullOrEmpty(uri.UserInfo)
+                   && (uri.Host == "googleusercontent.com" || uri.Host.EndsWith(".googleusercontent.com", StringComparison.Ordinal));
+        }
+
+        // ------------------------------------------------------------------
         // Login social (token do Supabase)
         // ------------------------------------------------------------------
 
@@ -143,6 +185,11 @@ namespace Ringolingo.Service
         // ------------------------------------------------------------------
 
         public const string IndiceEmail = "IX_Usuarios_Email";
+        public const string IndiceCodigoAmigo = "IX_Usuarios_CodigoAmigo";
+        public const string IndiceMissaoDoDia = "IX_missaoUsuarios_UsuarioId_MissaoId_Data";
+        public const string IndiceConquista = "IX_conquistaUsuarios_UsuarioId_ConquistaId";
+        public const string IndiceAmizade = "IX_Amizades_UsuarioId_AmigoId";
+        public const string IndiceMensagensSessao = "IX_Mensagens_SessaoId";
 
         /// <summary>
         /// Para um banco que já existia (o EnsureCreated não mexe nele): corrige
@@ -150,11 +197,24 @@ namespace Ringolingo.Service
         /// </summary>
         public static readonly string[] AjustesDoBanco =
         [
+            @"ALTER TABLE ""Usuarios"" ADD COLUMN IF NOT EXISTS ""CodigoAmigo"" text NULL;",
             // E-mails em minúsculas (só onde não cria duplicata).
             @"UPDATE ""Usuarios"" u SET ""Email"" = lower(trim(u.""Email""))
               WHERE u.""Email"" <> lower(trim(u.""Email""))
                 AND NOT EXISTS (SELECT 1 FROM ""Usuarios"" o WHERE o.""Id"" <> u.""Id"" AND lower(trim(o.""Email"")) = lower(trim(u.""Email"")));",
+            // Linhas repetidas (de antes dos índices): fica a mais antiga.
+            @"DELETE FROM ""missaoUsuarios"" a USING ""missaoUsuarios"" b
+              WHERE a.""Id"" > b.""Id"" AND a.""UsuarioId"" = b.""UsuarioId"" AND a.""MissaoId"" = b.""MissaoId"" AND a.""Data"" = b.""Data"";",
+            @"DELETE FROM ""conquistaUsuarios"" a USING ""conquistaUsuarios"" b
+              WHERE a.""Id"" > b.""Id"" AND a.""UsuarioId"" = b.""UsuarioId"" AND a.""ConquistaId"" = b.""ConquistaId"";",
+            @"DELETE FROM ""Amizades"" a USING ""Amizades"" b
+              WHERE a.""Id"" > b.""Id"" AND a.""UsuarioId"" = b.""UsuarioId"" AND a.""AmigoId"" = b.""AmigoId"";",
             $@"CREATE UNIQUE INDEX IF NOT EXISTS ""{IndiceEmail}"" ON ""Usuarios"" (""Email"");",
+            $@"CREATE UNIQUE INDEX IF NOT EXISTS ""{IndiceCodigoAmigo}"" ON ""Usuarios"" (""CodigoAmigo"");",
+            $@"CREATE UNIQUE INDEX IF NOT EXISTS ""{IndiceMissaoDoDia}"" ON ""missaoUsuarios"" (""UsuarioId"", ""MissaoId"", ""Data"");",
+            $@"CREATE UNIQUE INDEX IF NOT EXISTS ""{IndiceConquista}"" ON ""conquistaUsuarios"" (""UsuarioId"", ""ConquistaId"");",
+            $@"CREATE UNIQUE INDEX IF NOT EXISTS ""{IndiceAmizade}"" ON ""Amizades"" (""UsuarioId"", ""AmigoId"");",
+            $@"CREATE INDEX IF NOT EXISTS ""{IndiceMensagensSessao}"" ON ""Mensagens"" (""SessaoId"");",
         ];
     }
 }

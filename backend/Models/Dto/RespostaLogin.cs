@@ -8,6 +8,9 @@
         public int XPTotal { get; set; }
         public int XpDoNivel { get; set; }
         public string Token { get; set; }
+        public string? FotoUrl { get; set; }
+        public string IdiomaAprendizado { get; set; } = "en";
+        public string IdiomaNativo { get; set; } = "pt";
 
     }
 }

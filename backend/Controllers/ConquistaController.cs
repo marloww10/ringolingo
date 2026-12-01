@@ -1,3 +1,4 @@
+using Ringolingo.Service;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -19,13 +20,16 @@ namespace Ringolingo.Controllers
 
         [Authorize]
         [HttpGet]
-        public async Task<IActionResult> GetConquistas()
+        public async Task<IActionResult> GetConquistas([FromServices] IConquistaService? verificador = null)
         {
             var usuarioIdClaim = User.FindFirst("UserId");
             if (usuarioIdClaim == null) return Unauthorized();
             var usuarioId = int.Parse(usuarioIdClaim.Value);
 
-            var conquistas = await _context.Conquistas.ToListAsync();
+            // Libera na hora o que já foi cumprido (ex.: conquistas novas para quem já usava o app).
+            if (verificador != null) await verificador.VerificarTodas(usuarioId);
+
+            var conquistas = await _context.Conquistas.OrderBy(c => c.xpGanhado).ThenBy(c => c.Id).ToListAsync();
 
             var desbloqueadas = await _context.conquistaUsuarios
                 .Where(ua => ua.UsuarioId == usuarioId)

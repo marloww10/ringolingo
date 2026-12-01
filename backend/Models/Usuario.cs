@@ -16,6 +16,11 @@ namespace Ringolingo.Models
         public bool Premium { get; set; } = false;
         public bool Ativo { get; set; } = true;
         public string FotoUrl { get; set; } = string.Empty;
+        /// <summary>Código aleatório para adicionar como amigo (gerado na primeira vez que é pedido).</summary>
+        public string? CodigoAmigo { get; set; }
+        // Idioma praticado com os Ringos (en/es/fr) e idioma do app (pt/es/fr).
+        public string IdiomaAprendizado { get; set; } = Idiomas.PadraoAprendizado;
+        public string IdiomaNativo { get; set; } = Idiomas.PadraoNativo;
 
         public DateTime TokenCriacao { get; set; } = Horario.Agora;
 

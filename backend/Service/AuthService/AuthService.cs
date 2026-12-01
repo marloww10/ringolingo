@@ -153,7 +153,10 @@ namespace Ringolingo.Service.AuthService
                     Nivel = usuario.Nivel,
                     XpDoNivel = usuario.XpDoNivel,
                     Token = token,
-                    XPTotal = usuario.XpTotal
+                    XPTotal = usuario.XpTotal,
+                    FotoUrl = usuario.FotoUrl,
+                    IdiomaAprendizado = usuario.IdiomaAprendizado,
+                    IdiomaNativo = usuario.IdiomaNativo
                 };
                 resposta.Mensagem = "Usuario logado!";
                 resposta.status = true;
@@ -262,7 +265,10 @@ namespace Ringolingo.Service.AuthService
                     Nivel = usuario.Nivel,
                     XpDoNivel = usuario.XpDoNivel,
                     Token = token,
-                    XPTotal = usuario.XpTotal
+                    XPTotal = usuario.XpTotal,
+                    FotoUrl = usuario.FotoUrl,
+                    IdiomaAprendizado = usuario.IdiomaAprendizado,
+                    IdiomaNativo = usuario.IdiomaNativo
                 };
                 resposta.Mensagem = "Usuario logado!";
                 resposta.status = true;
