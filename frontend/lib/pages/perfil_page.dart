@@ -58,8 +58,8 @@ class _PerfilPageState extends State<PerfilPage> {
             onPressed: () async {
               final url = controller.text.trim();
               if (url.isEmpty || auth.id == null) return;
-              final sucesso = await ApiService.atualizarFoto(auth.id!, url);
-              if (sucesso) {
+              final erro = await ApiService.atualizarFoto(auth.token ?? '', url);
+              if (erro == null) {
                 auth.atualizarFoto(url);
                 if (mounted) setState(() {});
               }
@@ -438,7 +438,7 @@ class _PerfilPageState extends State<PerfilPage> {
               ],
             ),
           ),
-          if (trailing != null) trailing,
+          ?trailing,
         ],
       ),
     );

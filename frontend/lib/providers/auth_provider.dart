@@ -1,9 +1,39 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthProvider {
   static final AuthProvider _instance = AuthProvider._internal();
   factory AuthProvider() => _instance;
   AuthProvider._internal();
+
+  /// O token de login fica no cofre do sistema (Keystore no Android,
+  /// Keychain no iOS), criptografado, e não no SharedPreferences em texto puro.
+  static const _cofre = FlutterSecureStorage();
+  static const _chaveToken = 'token';
+
+  static Future<void> _guardarToken(String? token) async {
+    try {
+      if (token == null) {
+        await _cofre.delete(key: _chaveToken);
+      } else {
+        await _cofre.write(key: _chaveToken, value: token);
+      }
+    } catch (e) {
+      // Plataforma sem cofre (ex.: Linux sem libsecret): o login vale só
+      // enquanto o app está aberto.
+      debugPrint('[auth] cofre indisponível: $e');
+    }
+  }
+
+  static Future<String?> _lerToken() async {
+    try {
+      return await _cofre.read(key: _chaveToken);
+    } catch (e) {
+      debugPrint('[auth] cofre indisponível: $e');
+      return null;
+    }
+  }
 
   String? _token;
   String? _nomeUsuario;
@@ -81,7 +111,7 @@ class AuthProvider {
 
   Future<void> _persistir() async {
     final prefs = await SharedPreferences.getInstance();
-    if (_token != null) prefs.setString('token', _token!);
+    if (_token != null) await _guardarToken(_token);
     if (_nomeUsuario != null) prefs.setString('nome', _nomeUsuario!);
     if (_id != null) prefs.setInt('id', _id!);
     if (_nivel != null) prefs.setInt('nivel', _nivel!);
@@ -98,7 +128,14 @@ class AuthProvider {
     try {
       final prefs = await SharedPreferences.getInstance();
 
-      _token = prefs.getString('token');
+      _token = await _lerToken();
+      // Versões antigas guardavam o token em texto puro: move para o cofre.
+      final antigo = prefs.getString('token');
+      if (antigo != null) {
+        _token ??= antigo;
+        await _guardarToken(_token);
+        await prefs.remove('token');
+      }
       _nomeUsuario = prefs.getString('nome');
       _nivel = prefs.getInt('nivel');
       _xpTotal = prefs.getInt('xpTotal');
@@ -123,5 +160,6 @@ class AuthProvider {
   Future<void> _limparPersistencia() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
+    await _guardarToken(null);
   }
 }

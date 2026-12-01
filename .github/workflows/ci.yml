@@ -1,5 +1,5 @@
-# Roda a cada push e pull request: compila o backend e roda os testes.
-# Se algo quebrar, o GitHub mostra um X vermelho no commit.
+# Roda a cada push e pull request: compila o backend, roda os testes e
+# analisa/testa o app. Se algo quebrar, o GitHub mostra um X vermelho no commit.
 name: CI
 
 on:
@@ -23,3 +23,26 @@ jobs:
       - name: Testes
         run: dotnet test tests/Ringolingo.Tests/Ringolingo.Tests.csproj
 
+  frontend:
+    name: App (Flutter)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.44.8'
+          cache: true
+
+      - name: Dependências
+        run: flutter pub get
+
+      - name: Análise
+        run: flutter analyze
+
+      - name: Testes
+        run: flutter test
