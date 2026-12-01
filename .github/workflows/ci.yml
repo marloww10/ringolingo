@@ -1,0 +1,25 @@
+# Roda a cada push e pull request: compila o backend e roda os testes.
+# Se algo quebrar, o GitHub mostra um X vermelho no commit.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    name: Backend (.NET)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Compilar
+        run: dotnet build backend/Ringolingo.csproj
+
+      - name: Testes
+        run: dotnet test tests/Ringolingo.Tests/Ringolingo.Tests.csproj
+

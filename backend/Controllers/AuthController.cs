@@ -1,5 +1,7 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Ringolingo.Service;
 using Ringolingo.Models.Dto;
 using Ringolingo.Service.AuthService;
 using System.Security.Claims;
@@ -8,6 +10,7 @@ namespace Ringolingo.Controllers
 {
     [ApiController]
     [Route("Controller")]
+    [EnableRateLimiting("auth")] // limita tentativas por IP (força bruta e cadastro em massa)
     public class AuthController : ControllerBase
     {
         private readonly IAuthService _authService;
@@ -45,7 +48,8 @@ namespace Ringolingo.Controllers
             if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(supabaseId))
                 return Unauthorized("Token inválido ou incompleto.");
 
-            var resposta = await _authService.LoginSocial(email, supabaseId, nomeFinal);
+            var resposta = await _authService.LoginSocial(email, supabaseId, nomeFinal,
+                Seguranca.EmailVerificadoNoSupabase(User));
             return Ok(resposta);
         }
     }

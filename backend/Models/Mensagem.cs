@@ -11,6 +11,11 @@ namespace Ringolingo.Models
         public int SessaoId {get; set;}
         public int UsuarioId { get; set; }
         public int PersonaId {get; set;}
+
+        // true = resposta do Ringo (IA), false = mensagem do usuário.
+        // Antes as duas eram salvas iguais (mesmo UsuarioId) e não dava para
+        // saber quem tinha enviado. Nullable só para não quebrar linhas antigas.
+        public bool? EhIa { get; set; }
         [JsonIgnore]
         public Usuario Usuario { get; set; } = null!;
         [JsonIgnore]

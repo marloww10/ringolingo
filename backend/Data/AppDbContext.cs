@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Ringolingo.Service;
+using Microsoft.EntityFrameworkCore;
 using Ringolingo.Models;
 
 namespace Ringolingo.Data
@@ -26,6 +27,10 @@ namespace Ringolingo.Data
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            // Um e-mail = uma conta (o e-mail é sempre salvo em minúsculas).
+            // Ver também Program.cs, que cria o índice num banco que já existia.
+            modelBuilder.Entity<Usuario>().HasIndex(u => u.Email).IsUnique().HasDatabaseName(Seguranca.IndiceEmail);
 
             modelBuilder.Entity<Persona>().HasData(
 

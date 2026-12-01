@@ -1,4 +1,5 @@
-﻿namespace Ringolingo.Models
+using Ringolingo.Service;
+namespace Ringolingo.Models
 {
 
     public class Usuario
@@ -16,7 +17,7 @@
         public bool Ativo { get; set; } = true;
         public string FotoUrl { get; set; } = string.Empty;
 
-        public DateTime TokenCriacao { get; set; } = DateTime.Now;
+        public DateTime TokenCriacao { get; set; } = Horario.Agora;
 
         public ICollection<Mensagem> Mensagens { get; set; } = new List<Mensagem>();
         public ICollection<Sessao> Sessoes { get; set; } = new List<Sessao>();
