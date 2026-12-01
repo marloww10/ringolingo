@@ -1,3 +1,4 @@
+using Ringolingo.Service;
 namespace Ringolingo.Models
 {
     public class MissaoUsuario
@@ -6,8 +7,7 @@ namespace Ringolingo.Models
         public int UsuarioId { get; set; }
         public int MissaoId { get; set; }
         public int Progresso { get; set; } = 0;
-        public DateTime Data { get; set; } = DateTime.Today;
-        public bool Concluida { get; set; 
+        public DateTime Data { get; set; } = Horario.Hoje;
+        public bool Concluida { get; set; }
     }
-}
 }

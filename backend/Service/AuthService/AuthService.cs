@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Ringolingo.Service;
+using Microsoft.EntityFrameworkCore;
 using Ringolingo.Data;
 using Ringolingo.Models;
 using Ringolingo.Models.Dto;
@@ -26,6 +27,20 @@ namespace Ringolingo.Service.AuthService
 
             try
             {
+                // Normaliza e valida (antes aceitava senha de 1 caractere, nome
+                // de qualquer tamanho e o mesmo e-mail com maiúsculas como outra conta).
+                usuarioCadastrar.Nome = Seguranca.NormalizarNome(usuarioCadastrar.Nome);
+                usuarioCadastrar.Email = Seguranca.NormalizarEmail(usuarioCadastrar.Email);
+                var erro = Seguranca.ValidarCadastro(usuarioCadastrar.Nome, usuarioCadastrar.Email,
+                    usuarioCadastrar.Senha, usuarioCadastrar.ConfirmarSenha);
+                if (erro != null)
+                {
+                    resposta.Dados = null;
+                    resposta.Mensagem = erro;
+                    resposta.status = false;
+                    return resposta;
+                }
+
                 if (await VerificarUsuarioExistente(usuarioCadastrar) == true)
                 {
                     resposta.Dados = null;
@@ -46,9 +61,21 @@ namespace Ringolingo.Service.AuthService
                 };
 
                 await _context.AddAsync(usuario);
-                await _context.SaveChangesAsync();
+                try
+                {
+                    await _context.SaveChangesAsync();
+                }
+                catch (DbUpdateException)
+                {
+                    // Dois cadastros com o mesmo e-mail ao mesmo tempo: o índice único barra o segundo.
+                    resposta.Dados = null;
+                    resposta.Mensagem = "Nome/email já existentes";
+                    resposta.status = false;
+                    return resposta;
+                }
 
-                resposta.Dados = usuarioCadastrar;
+                // Não devolve o DTO: ele contém a senha e a confirmação em texto puro.
+                resposta.Dados = null;
                 resposta.Mensagem = "Usuario Cadastrado!";
                 resposta.status = true; 
                 return resposta;
@@ -56,8 +83,11 @@ namespace Ringolingo.Service.AuthService
             }
             catch (Exception ex)
             {
+                // O detalhe vai para o log; o usuário recebe uma mensagem genérica
+                // (antes ex.Message expunha detalhes internos do servidor/banco).
+                Console.WriteLine("[erro] ERRO NO CADASTRO: " + ex);
                 resposta.Dados = null;
-                resposta.Mensagem = ex.Message;
+                resposta.Mensagem = "Não foi possível concluir o cadastro. Tente novamente.";
                 resposta.status = false;
                 return resposta;
             }
@@ -69,7 +99,12 @@ namespace Ringolingo.Service.AuthService
 
             try
             {
-                var usuario = await _context.Usuarios.FirstOrDefaultAsync(x => x.Email == usuarioLogin.Email);
+                var email = Seguranca.NormalizarEmail(usuarioLogin.Email);
+                var senha = usuarioLogin.Senha ?? "";
+                // Senha gigante não chega ao PBKDF2 (evita gastar CPU à toa).
+                var usuario = senha.Length is 0 or > Seguranca.SenhaMaxima
+                    ? null
+                    : await _context.Usuarios.FirstOrDefaultAsync(x => x.Email.ToLower() == email && x.Ativo);
 
                 if (usuario == null)
                 {
@@ -79,16 +114,25 @@ namespace Ringolingo.Service.AuthService
                     return resposta;
                 }
 
-                if (!_senhaService.VerificarSenhaHash(usuarioLogin.Senha, usuario.SenhaHash, usuario.SenhaSalt))
+                if (!_senhaService.VerificarSenhaHash(senha, usuario.SenhaHash, usuario.SenhaSalt))
                 {
                     resposta.Mensagem = "Credencias inválidadas";
                     resposta.status = false;
                     return resposta;
                 }
 
+                // Converte senhas antigas (HMAC) para o formato novo (PBKDF2).
+                if (_senhaService.PrecisaAtualizarHash(usuario.SenhaHash))
+                {
+                    _senhaService.CriarSenhaHash(senha, out var novoHash, out var novoSalt);
+                    usuario.SenhaHash = novoHash;
+                    usuario.SenhaSalt = novoSalt;
+                    await _context.SaveChangesAsync();
+                }
+
                 var token = _senhaService.CriarToken(usuario);
 
-                var hoje = DateTime.Today;
+                var hoje = Horario.Hoje;
                 var amanha = hoje.AddDays(1);
 
                 var jaGanhouHoje = await _context.HistoricoXps
@@ -117,7 +161,8 @@ namespace Ringolingo.Service.AuthService
             }
             catch (Exception ex)
             {
-                resposta.Mensagem = ex.Message;
+                Console.WriteLine("[erro] ERRO NO LOGIN: " + ex);
+                resposta.Mensagem = "Não foi possível entrar agora. Tente novamente.";
                 resposta.status = false;
                 return resposta;
             }
@@ -125,7 +170,9 @@ namespace Ringolingo.Service.AuthService
 
         public async Task<bool> VerificarUsuarioExistente (UsuarioCadastrar usuarioCadastrar)
         {
-            var usuario = await _context.Usuarios.FirstOrDefaultAsync(x=> x.Nome == usuarioCadastrar.Nome || x.Email == usuarioCadastrar.Email);
+            var email = Seguranca.NormalizarEmail(usuarioCadastrar.Email);
+            var nome = usuarioCadastrar.Nome.ToLower();
+            var usuario = await _context.Usuarios.FirstOrDefaultAsync(x => x.Nome.ToLower() == nome || x.Email.ToLower() == email);
 
             if (usuario == null)
             {
@@ -137,23 +184,49 @@ namespace Ringolingo.Service.AuthService
             }
         }
 
-        // CORREÇÃO: Método atualizado para receber o nome e evitar o valor null no Postgres do Railway
-        public async Task<Response<RespostaLogin>> LoginSocial(string email, string supabaseId, string nome)
+        /// <summary>
+        /// Entra com o token do Supabase (Google). A conta é achada pelo id do
+        /// Supabase; pelo e-mail só quando o Supabase confirma que o e-mail foi
+        /// verificado (senão alguém com uma conta no Supabase usando o e-mail de
+        /// outra pessoa entraria na conta dela).
+        /// </summary>
+        public async Task<Response<RespostaLogin>> LoginSocial(string email, string supabaseId, string nome, bool emailVerificado)
         {
             Response<RespostaLogin> resposta = new Response<RespostaLogin>();
 
             try
             {
-                // Busca o usuário no banco do Railway
-                var usuario = await _context.Usuarios.FirstOrDefaultAsync(u => u.SupabaseId == supabaseId || u.Email == email);
+                email = Seguranca.NormalizarEmail(email);
+                var usuario = await _context.Usuarios.FirstOrDefaultAsync(u => u.SupabaseId == supabaseId);
+
+                if (usuario == null)
+                {
+                    var mesmoEmail = await _context.Usuarios.FirstOrDefaultAsync(u => u.Email.ToLower() == email);
+                    if (mesmoEmail != null)
+                    {
+                        // E-mail já usado por outra conta: só vincula se o e-mail foi
+                        // verificado e a conta ainda não está ligada a outro login social.
+                        if (!emailVerificado || !string.IsNullOrEmpty(mesmoEmail.SupabaseId))
+                        {
+                            resposta.Mensagem = "Este e-mail já tem uma conta. Entre com e-mail e senha.";
+                            resposta.status = false;
+                            return resposta;
+                        }
+                        mesmoEmail.SupabaseId = supabaseId;
+                        await _context.SaveChangesAsync();
+                        usuario = mesmoEmail;
+                    }
+                }
 
                 if (usuario == null)
                 {
                     // Se não existe, cria o registro com os dados do Google
+                    var nomeLimpo = Seguranca.NormalizarNome(nome);
+                    if (nomeLimpo.Length > Seguranca.NomeMaximo) nomeLimpo = nomeLimpo[..Seguranca.NomeMaximo].Trim();
                     usuario = new Usuario
                     {
                         Email = email,
-                        Nome = nome ?? email.Split('@')[0], // Prioriza o nome real para evitar o 'null'
+                        Nome = nomeLimpo.Length >= Seguranca.NomeMinimo ? nomeLimpo : email.Split('@')[0], // Prioriza o nome real
                         SupabaseId = supabaseId,
                         XpTotal = 0,
                         Nivel = 1,
@@ -166,16 +239,9 @@ namespace Ringolingo.Service.AuthService
                     _context.Usuarios.Add(usuario);
                     await _context.SaveChangesAsync();
                 }
-                else if (string.IsNullOrEmpty(usuario.SupabaseId))
-                {
-                    // Vincula o SupabaseId se ele ainda não estiver preenchido
-                    usuario.SupabaseId = supabaseId;
-                    await _context.SaveChangesAsync();
-                }
-
                 var token = _senhaService.CriarToken(usuario);
 
-                var hoje = DateTime.Today;
+                var hoje = Horario.Hoje;
                 var amanha = hoje.AddDays(1);
 
                 var jaGanhouHoje = await _context.HistoricoXps
@@ -204,7 +270,8 @@ namespace Ringolingo.Service.AuthService
             }
             catch (Exception ex)
             {
-                resposta.Mensagem = ex.Message;
+                Console.WriteLine("[erro] ERRO NO LOGIN: " + ex);
+                resposta.Mensagem = "Não foi possível entrar agora. Tente novamente.";
                 resposta.status = false;
                 return resposta;
             }

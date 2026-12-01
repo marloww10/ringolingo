@@ -62,7 +62,7 @@ namespace Ringolingo.Service.XpService
                 UsuarioId = usuarioId,
                 Quantidade = quantidade,
                 Motivo = motivo,
-                Data = DateTime.Now,
+                Data = Horario.Agora,
                 PersonaId = personaId
             };
 
@@ -94,31 +94,22 @@ namespace Ringolingo.Service.XpService
 
         public async Task VerificarSequenciaDiasAsync(int usuarioId)
         {
-            
-            var dias = await _context.HistoricoXps
-                .Where(h => h.UsuarioId == usuarioId)
-                .Select(h => h.Data.Date)
-                .Distinct()
-                .OrderByDescending(d => d)
-                .ToListAsync();
-
-            if (!dias.Any())
+            var streak = await CalcularStreakAsync(usuarioId);
+            if (streak == 0 || streak % 5 != 0)
                 return;
 
-            int streak = 1;
-            for (int i = 1; i < dias.Count; i++)
-            {
-                if (dias[i] == dias[i - 1].AddDays(-1))
-                    streak++;
-                else
-                    break;
-            }
+            // Antes o bônus era dado a cada login nesse dia — bastava sair e
+            // entrar várias vezes para ganhar +200 XP infinitamente.
+            var hoje = Horario.Hoje;
+            var amanha = hoje.AddDays(1);
+            var jaGanhouHoje = await _context.HistoricoXps
+                .AnyAsync(h => h.UsuarioId == usuarioId
+                            && h.Motivo == "Sequência de dias ativos"
+                            && h.Data >= hoje
+                            && h.Data < amanha);
 
-            
-            if (streak % 5 == 0)
-            {
+            if (!jaGanhouHoje)
                 await GanharXpPorSequenciaDiasAsync(usuarioId);
-            }
         }
 
         public async Task<int> CalcularStreakAsync(int usuarioId)
@@ -131,6 +122,11 @@ namespace Ringolingo.Service.XpService
                 .ToListAsync();
 
             if (!dias.Any())
+                return 0;
+
+            // A sequência só continua valendo se a última atividade foi hoje
+            // ou ontem. Antes quem parou há semanas ainda via a sequência antiga.
+            if (dias[0] < Horario.Hoje.AddDays(-1))
                 return 0;
 
             int streak = 1;

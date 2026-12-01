@@ -23,4 +23,9 @@
   <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="7.2.0" />
 </ItemGroup>
 
+  <!-- Permite que os testes (tests/Ringolingo.Tests) usem métodos internal. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ringolingo.Tests" />
+  </ItemGroup>
+
 </Project>

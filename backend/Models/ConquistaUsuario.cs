@@ -1,3 +1,4 @@
+using Ringolingo.Service;
 namespace Ringolingo.Models
 {
     public class ConquistaUsuario
@@ -9,6 +10,6 @@ namespace Ringolingo.Models
         public int ConquistaId { get; set; }
         public Conquista Conquista { get; set; }
 
-        public DateTime DataConquista { get; set; } = DateTime.Now;
+        public DateTime DataConquista { get; set; } = Horario.Agora;
     }
 }
