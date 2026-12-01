@@ -1,4 +1,18 @@
 .vs/
 obj/
 bin/
+*.user
+*.suo
 appsettings.Development.json
+
+# Segredos do ambiente local (ver backend/rodar-local.sh)
+.env.local
+.env
+
+# Chave de assinatura do app Android (nunca no git)
+key.properties
+*.jks
+*.keystore
+
+# Traduções geradas pelo Flutter: o "flutter pub get" recria a partir dos .arb
+frontend/lib/l10n/app_localizations*.dart
