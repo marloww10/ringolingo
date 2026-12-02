@@ -1,45 +1,18 @@
-# Miscellaneous
-*.class
-*.log
-*.pyc
-*.swp
-.DS_Store
-.atom/
-.build/
-.buildlog/
-.history
-.svn/
-.swiftpm/
-migrate_working_dir/
+.vs/
+obj/
+bin/
+*.user
+*.suo
+appsettings.Development.json
 
-# IntelliJ related
-*.iml
-*.ipr
-*.iws
-.idea/
+# Segredos do ambiente local (ver backend/rodar-local.sh)
+.env.local
+.env
 
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
+# Chave de assinatura do app Android (nunca no git)
+key.properties
+*.jks
+*.keystore
 
-# Flutter/Dart/Pub related
-**/doc/api/
-**/ios/Flutter/.last_build_id
-.dart_tool/
-.flutter-plugins-dependencies
-.pub-cache/
-.pub/
-/build/
-/coverage/
-
-# Symbolication related
-app.*.symbols
-
-# Obfuscation related
-app.*.map.json
-
-# Android Studio will place build artifacts here
-/android/app/debug
-/android/app/profile
-/android/app/release
+# Traduções geradas pelo Flutter: o "flutter pub get" recria a partir dos .arb
+frontend/lib/l10n/app_localizations*.dart

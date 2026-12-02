@@ -1,0 +1,1041 @@
+{
+  "@@locale": "pt",
+  "cancelar": "Cancelar",
+  "@cancelar": {},
+  "tentarNovamente": "Tentar novamente",
+  "@tentarNovamente": {},
+  "ouvir": "Ouvir",
+  "@ouvir": {},
+  "parar": "Parar",
+  "@parar": {},
+  "ocultar": "Ocultar",
+  "@ocultar": {},
+  "traducao": "Tradução",
+  "@traducao": {},
+  "dica": "Dica",
+  "@dica": {},
+  "ok": "Ok",
+  "@ok": {},
+  "nao": "Não",
+  "@nao": {},
+  "continuar": "Continuar",
+  "@continuar": {},
+  "carregando": "Carregando...",
+  "@carregando": {},
+  "salvar": "Salvar",
+  "@salvar": {},
+  "email": "Email",
+  "@email": {},
+  "senha": "Senha",
+  "@senha": {},
+  "nome": "Nome",
+  "@nome": {},
+  "entrar": "Entrar",
+  "@entrar": {},
+  "usuario": "Usuário",
+  "@usuario": {},
+  "erroSessaoExpirada": "Sua sessão expirou. Faça login novamente.",
+  "@erroSessaoExpirada": {},
+  "semConexao": "Sem conexão com o servidor. Verifique sua internet.",
+  "@semConexao": {},
+  "erroGenerico": "Algo deu errado. Tente novamente.",
+  "@erroGenerico": {},
+  "erroComCodigo": "Algo deu errado (erro {codigo}). Tente novamente.",
+  "@erroComCodigo": {
+    "placeholders": {
+      "codigo": {
+        "type": "String"
+      }
+    }
+  },
+  "servidorDemorou": "O servidor demorou demais para responder.",
+  "@servidorDemorou": {},
+  "nomeIdiomaPt": "Português",
+  "@nomeIdiomaPt": {},
+  "nomeIdiomaEn": "Inglês",
+  "@nomeIdiomaEn": {},
+  "nomeIdiomaEs": "Espanhol",
+  "@nomeIdiomaEs": {},
+  "nomeIdiomaFr": "Francês",
+  "@nomeIdiomaFr": {},
+  "idiomaEnFrase": "inglês",
+  "@idiomaEnFrase": {},
+  "idiomaEsFrase": "espanhol",
+  "@idiomaEsFrase": {},
+  "idiomaFrFrase": "francês",
+  "@idiomaFrFrase": {},
+  "idiomasTitulo": "Idiomas",
+  "@idiomasTitulo": {},
+  "idiomaDoApp": "Idioma do app",
+  "@idiomaDoApp": {},
+  "idiomaDoAppDescricao": "Em qual idioma você quer usar o RingoLingo?",
+  "@idiomaDoAppDescricao": {},
+  "queroAprender": "Quero aprender",
+  "@queroAprender": {},
+  "queroAprenderDescricao": "Qual idioma você quer praticar com os Ringos?",
+  "@queroAprenderDescricao": {},
+  "comecarAAprender": "Começar a aprender!",
+  "@comecarAAprender": {},
+  "selecioneIdioma": "Selecione um idioma para continuar.",
+  "@selecioneIdioma": {},
+  "erroSalvarIdiomas": "Não foi possível salvar os idiomas. Tente novamente.",
+  "@erroSalvarIdiomas": {},
+  "aprendendoIdioma": "Aprendendo {idioma}",
+  "@aprendendoIdioma": {
+    "placeholders": {
+      "idioma": {
+        "type": "String"
+      }
+    }
+  },
+  "trocarIdioma": "Trocar idioma",
+  "@trocarIdioma": {},
+  "modoImersao": "Modo imersão: o app e as conversas no mesmo idioma. As traduções e dicas vêm em português.",
+  "@modoImersao": {},
+  "conversasSeparadasPorIdioma": "Cada idioma tem as suas próprias conversas com os Ringos.",
+  "@conversasSeparadasPorIdioma": {},
+  "entrandoAguarde": "Entrando... isso pode levar alguns segundos.",
+  "@entrandoAguarde": {},
+  "erroLoginGoogle": "Não foi possível entrar com o Google. Tente novamente.",
+  "@erroLoginGoogle": {},
+  "erroLoginGoogleCodigo": "Não foi possível entrar com o Google (erro {codigo}).",
+  "@erroLoginGoogleCodigo": {
+    "placeholders": {
+      "codigo": {
+        "type": "String"
+      }
+    }
+  },
+  "servidorNaoRespondeu": "O servidor não respondeu. Verifique sua internet e tente novamente.",
+  "@servidorNaoRespondeu": {},
+  "sairDoApp": "Sair do app",
+  "@sairDoApp": {},
+  "desejaSairDoApp": "Deseja sair do RingoLingo?",
+  "@desejaSairDoApp": {},
+  "simSair": "Sim, sair",
+  "@simSair": {},
+  "bemVindo": "Seja bem vindo!",
+  "@bemVindo": {},
+  "facaLogin": "Faça login e tenha acesso ao RingoLingo.",
+  "@facaLogin": {},
+  "erroAbrirGoogle": "Erro ao abrir o login com o Google.",
+  "@erroAbrirGoogle": {},
+  "continuarGoogle": "Continuar com Google",
+  "@continuarGoogle": {},
+  "continuarEmail": "Continuar com Email",
+  "@continuarEmail": {},
+  "naoTemCadastro": "Não tem cadastro?",
+  "@naoTemCadastro": {},
+  "cadastreSe": "Cadastre-se",
+  "@cadastreSe": {},
+  "login": "Login",
+  "@login": {},
+  "esqueciMinhaSenha": "Esqueci minha senha",
+  "@esqueciMinhaSenha": {},
+  "esqueciSenhaTitulo": "Esqueci a senha",
+  "@esqueciSenhaTitulo": {},
+  "loginInvalido": "Email ou senha incorretos.",
+  "@loginInvalido": {},
+  "cadastro": "Cadastro",
+  "@cadastro": {},
+  "confirmarSenha": "Confirmar senha",
+  "@confirmarSenha": {},
+  "senhasDiferentes": "As senhas não são iguais.",
+  "@senhasDiferentes": {},
+  "cadastrar": "Cadastrar",
+  "@cadastrar": {},
+  "senhaFraca": "A senha precisa ter de 8 a 128 caracteres, com letras e números.",
+  "@senhaFraca": {},
+  "nomeTamanho": "O nome precisa ter de 2 a 40 caracteres.",
+  "@nomeTamanho": {},
+  "emailInvalido": "E-mail inválido.",
+  "@emailInvalido": {},
+  "muitasTentativas": "Muitas tentativas seguidas. Espere um minuto e tente de novo.",
+  "@muitasTentativas": {},
+  "emailJaTemConta": "Este e-mail já tem uma conta no RingoLingo. Entre com e-mail e senha.",
+  "@emailJaTemConta": {},
+  "cadastroJaExiste": "Já existe uma conta com esse nome ou email.",
+  "@cadastroJaExiste": {},
+  "abaInicio": "Início",
+  "@abaInicio": {},
+  "abaRanking": "Ranking",
+  "@abaRanking": {},
+  "abaConquistas": "Conquistas",
+  "@abaConquistas": {},
+  "abaPerfil": "Perfil",
+  "@abaPerfil": {},
+  "ola": "Olá, {nome}!",
+  "@ola": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "seuProgresso": "Seu progresso",
+  "@seuProgresso": {},
+  "nivelCurto": "Nv.{nivel}",
+  "@nivelCurto": {
+    "placeholders": {
+      "nivel": {
+        "type": "String"
+      }
+    }
+  },
+  "faltamXpPara": "Faltam {xp} XP para o {ringo}",
+  "@faltamXpPara": {
+    "placeholders": {
+      "xp": {
+        "type": "String"
+      },
+      "ringo": {
+        "type": "String"
+      }
+    }
+  },
+  "continuarConversaCom": "Continuar conversa com",
+  "@continuarConversaCom": {},
+  "ringoEmDestaque": "Ringo em destaque",
+  "@ringoEmDestaque": {},
+  "disponivel": "Disponível",
+  "@disponivel": {},
+  "missoesDisponiveis": "Missões disponíveis",
+  "@missoesDisponiveis": {},
+  "erroMissoes": "Não foi possível carregar as missões.",
+  "@erroMissoes": {},
+  "ringoBloqueado": "Ringo bloqueado",
+  "@ringoBloqueado": {},
+  "ringoBloqueadoTexto": "Faltam {xp} XP para desbloquear o {ringo}.\n\nAlcance o nível {nivel} para liberar!",
+  "@ringoBloqueadoTexto": {
+    "placeholders": {
+      "xp": {
+        "type": "String"
+      },
+      "ringo": {
+        "type": "String"
+      },
+      "nivel": {
+        "type": "String"
+      }
+    }
+  },
+  "feito": "Feito",
+  "@feito": {},
+  "missaoConcluida": "Missão concluída!",
+  "@missaoConcluida": {},
+  "previaVoce": "Você: {texto}",
+  "@previaVoce": {
+    "placeholders": {
+      "texto": {
+        "type": "String"
+      }
+    }
+  },
+  "saudDiasInvicto": "{dias} dias invicto!",
+  "@saudDiasInvicto": {
+    "placeholders": {
+      "dias": {
+        "type": "String"
+      }
+    }
+  },
+  "saudVoando": "Voando no {idioma}!",
+  "@saudVoando": {
+    "placeholders": {
+      "idioma": {
+        "type": "String"
+      }
+    }
+  },
+  "saudLenda": "Lenda do Ringo!",
+  "@saudLenda": {},
+  "saudDiasFoco": "{dias} dias de foco!",
+  "@saudDiasFoco": {
+    "placeholders": {
+      "dias": {
+        "type": "String"
+      }
+    }
+  },
+  "saudOfensivaBrutal": "Ofensiva brutal!",
+  "@saudOfensivaBrutal": {},
+  "saudDiasRitmo": "{dias} dias no ritmo!",
+  "@saudDiasRitmo": {
+    "placeholders": {
+      "dias": {
+        "type": "String"
+      }
+    }
+  },
+  "saudHabito": "Hábito formado!",
+  "@saudHabito": {},
+  "saudOrgulho": "Orgulho do Ringo!",
+  "@saudOrgulho": {},
+  "saudDiasSeguidos": "{dias} dias seguidos!",
+  "@saudDiasSeguidos": {
+    "placeholders": {
+      "dias": {
+        "type": "String"
+      }
+    }
+  },
+  "saudFirme": "Firme e forte!",
+  "@saudFirme": {},
+  "saudBeloRitmo": "Belo ritmo!",
+  "@saudBeloRitmo": {},
+  "saudMotor": "Motor aquecido!",
+  "@saudMotor": {},
+  "saudBoaOfensiva": "Boa ofensiva!",
+  "@saudBoaOfensiva": {},
+  "saudMantenha": "Mantenha a ofensiva!",
+  "@saudMantenha": {},
+  "saudDiasMandou": "{dias} dias! Mandou bem.",
+  "@saudDiasMandou": {
+    "placeholders": {
+      "dias": {
+        "type": "String"
+      }
+    }
+  },
+  "saudQuaseNivel": "Quase Nv. {nivel}!",
+  "@saudQuaseNivel": {
+    "placeholders": {
+      "nivel": {
+        "type": "String"
+      }
+    }
+  },
+  "saudNivelChegando": "Nível novo chegando!",
+  "@saudNivelChegando": {},
+  "saudFaltaPouco": "Falta pouco!",
+  "@saudFaltaPouco": {},
+  "saudBarraCheia": "Barra quase cheia!",
+  "@saudBarraCheia": {},
+  "saudSprint": "Sprint final!",
+  "@saudSprint": {},
+  "saudBemVindo": "Bem-vindo!",
+  "@saudBemVindo": {},
+  "saudVamosComecar": "Vamos começar?",
+  "@saudVamosComecar": {},
+  "saudBora": "Bora praticar?",
+  "@saudBora": {},
+  "saudSaudade": "Senti sua falta!",
+  "@saudSaudade": {},
+  "saudCincoMinutos": "5 minutinhos hoje?",
+  "@saudCincoMinutos": {},
+  "saudFluencia": "Foco na fluência!",
+  "@saudFluencia": {},
+  "saudPratiqueAgora": "Pratique agora!",
+  "@saudPratiqueAgora": {},
+  "saudBeloProgresso": "Belo progresso!",
+  "@saudBeloProgresso": {},
+  "saudContinueAssim": "Continue assim!",
+  "@saudContinueAssim": {},
+  "saudRingoOrgulhoso": "Ringo tá orgulhoso!",
+  "@saudRingoOrgulhoso": {},
+  "saudMandandoBem": "Mandando bem!",
+  "@saudMandandoBem": {},
+  "saudVocabulario": "Belo vocabulário!",
+  "@saudVocabulario": {},
+  "saudYouGotThis": "Você consegue!",
+  "@saudYouGotThis": {},
+  "erroAudio": "Não foi possível reproduzir o áudio neste aparelho.",
+  "@erroAudio": {},
+  "erroTraducao": "Não foi possível traduzir agora. Tente de novo.",
+  "@erroTraducao": {},
+  "ringoNaoRespondeu": "Ops, não consegui responder agora. Tente de novo!",
+  "@ringoNaoRespondeu": {},
+  "erroHistorico": "Não foi possível carregar o histórico da conversa.",
+  "@erroHistorico": {},
+  "reiniciarConversa": "Reiniciar conversa",
+  "@reiniciarConversa": {},
+  "reiniciarConfirmacao": "O histórico desta conversa será apagado e o Ringo vai esquecer tudo que foi dito. Tem certeza?",
+  "@reiniciarConfirmacao": {},
+  "reiniciar": "Reiniciar",
+  "@reiniciar": {},
+  "erroReiniciar": "Não foi possível reiniciar. Tente novamente.",
+  "@erroReiniciar": {},
+  "erroRespostaRingo": "Não foi possível obter uma resposta do Ringo.",
+  "@erroRespostaRingo": {},
+  "chatVazio": "Diga \"{saudacao}\" para começar a conversar com {ringo}",
+  "@chatVazio": {
+    "placeholders": {
+      "saudacao": {
+        "type": "String"
+      },
+      "ringo": {
+        "type": "String"
+      }
+    }
+  },
+  "digiteMensagem": "Digite uma mensagem...",
+  "@digiteMensagem": {},
+  "avisoIa": "O Ringo é alimentado por IA e pode haver erros.",
+  "@avisoIa": {},
+  "dicaTocarPalavra": "Toque numa palavra para ver a tradução",
+  "@dicaTocarPalavra": {},
+  "formaCorretaSuaFrase": "Forma correta da sua frase:",
+  "@formaCorretaSuaFrase": {},
+  "naoEnviada": "Não enviada · Toque para tentar de novo",
+  "@naoEnviada": {},
+  "ringoIndisponivel": "O Ringo está indisponível agora. Tente de novo em instantes.",
+  "@ringoIndisponivel": {},
+  "limiteMensagens": "Calma! Você mandou muitas mensagens seguidas. Espere um minutinho.",
+  "@limiteMensagens": {},
+  "mensagemInvalida": "Mensagem inválida.",
+  "@mensagemInvalida": {},
+  "conquistasDesbloqueadas": "conquistas desbloqueadas",
+  "@conquistasDesbloqueadas": {},
+  "desbloqueadaEm": "Desbloqueada em {data}",
+  "@desbloqueadaEm": {
+    "placeholders": {
+      "data": {
+        "type": "String"
+      }
+    }
+  },
+  "minhasCorrecoes": "Minhas correções",
+  "@minhasCorrecoes": {},
+  "erroCorrecoes": "Não foi possível carregar suas correções.",
+  "@erroCorrecoes": {},
+  "correcoesVazio": "Nenhuma correção ainda.\n\nConverse com os Ringos: quando você errar algo em {idioma}, a forma correta aparece aqui para você revisar.",
+  "@correcoesVazio": {
+    "placeholders": {
+      "idioma": {
+        "type": "String"
+      }
+    }
+  },
+  "carregarMais": "Carregar mais",
+  "@carregarMais": {},
+  "comRingo": "com {ringo}",
+  "@comRingo": {
+    "placeholders": {
+      "ringo": {
+        "type": "String"
+      }
+    }
+  },
+  "voceEscreveu": "Você escreveu:",
+  "@voceEscreveu": {},
+  "formaCorreta": "Forma correta:",
+  "@formaCorreta": {},
+  "novoNivel": "NOVO NÍVEL!",
+  "@novoNivel": {},
+  "levelUpTexto": "Incrível! Você atingiu o nível {nivel}!\nSua jornada no {idioma} está evoluindo.",
+  "@levelUpTexto": {
+    "placeholders": {
+      "nivel": {
+        "type": "String"
+      },
+      "idioma": {
+        "type": "String"
+      }
+    }
+  },
+  "alterarFoto": "Alterar foto de perfil",
+  "@alterarFoto": {},
+  "escolhaRingo": "Escolha um Ringo:",
+  "@escolhaRingo": {},
+  "erroCarregarRingos": "Não foi possível carregar os Ringos.",
+  "@erroCarregarRingos": {},
+  "ringoLiberaNivel": "{ringo} libera no nível {nivel}.",
+  "@ringoLiberaNivel": {
+    "placeholders": {
+      "ringo": {
+        "type": "String"
+      },
+      "nivel": {
+        "type": "String"
+      }
+    }
+  },
+  "erroSalvarFoto": "Não foi possível salvar a foto (erro {codigo}).",
+  "@erroSalvarFoto": {
+    "placeholders": {
+      "codigo": {
+        "type": "String"
+      }
+    }
+  },
+  "fotoInvalida": "Cole um link de imagem válido (começando com https://) ou escolha um Ringo.",
+  "@fotoInvalida": {},
+  "xpTotal": "XP Total",
+  "@xpTotal": {},
+  "lembreteDiario": "Lembrete diário (19h)",
+  "@lembreteDiario": {},
+  "tema": "Tema",
+  "@tema": {},
+  "temaClaro": "Claro",
+  "@temaClaro": {},
+  "temaEscuro": "Escuro",
+  "@temaEscuro": {},
+  "temaSistema": "Igual ao celular",
+  "@temaSistema": {},
+  "quemSomos": "Quem somos",
+  "@quemSomos": {},
+  "sairDoAplicativo": "Sair do aplicativo",
+  "@sairDoAplicativo": {},
+  "certezaSairConta": "Tem certeza de que deseja sair da sua conta?",
+  "@certezaSairConta": {},
+  "naoContinuar": "Não, continuar",
+  "@naoContinuar": {},
+  "simQueroSair": "Sim, quero sair",
+  "@simQueroSair": {},
+  "sair": "Sair",
+  "@sair": {},
+  "quemSomosSlogan": "Seu parceiro de\nconversação em idiomas.",
+  "@quemSomosSlogan": {},
+  "quemSomosIntro": "Construído por quem já ficou travado no intermediário, e não queria mais depender de aulas caras ou parceiros difíceis de encontrar.",
+  "@quemSomosIntro": {},
+  "comoComecouTitulo": "Como tudo começou",
+  "@comoComecouTitulo": {},
+  "comoComecouTexto": "Somos um grupo de estudantes do ensino médio técnico em Desenvolvimento de Sistemas da rede FIRJAN SENAI SESI de Petrópolis, mais especificamente a lendária Turma 3º Info A.\n\nO RingoLingo nasceu oficialmente como projeto do Projeto Integrador. Mas, cá entre nós, a ideia já estava borbulhando muito antes disso. Quando surgiu a oportunidade, a resposta foi na hora: \"é agora ou nunca\", e aqui estamos.\n\nNão somos uma big tech, não temos escritório com puffs coloridos nem café grátis. Somos um grupo de adolescentes que achou que dar uma aula de idiomas pra uma IA e deixar ela conversar com as pessoas era boa demais pra ficar só no papel.\n\nDesenvolvido por Marlon Franco, Caio Alonso, Otavio Augusto e Pedro Ryan.",
+  "@comoComecouTexto": {},
+  "nossaMissaoTitulo": "Nossa missão",
+  "@nossaMissaoTitulo": {},
+  "nossaMissaoTexto": "Dar a cada pessoa que já tem uma base num idioma a oportunidade de praticar conversação real, com confiança, sem vergonha e sem gastar R$ 100 por hora de aula.\n\nAcreditamos que fluência não é talento. É prática consistente. E é exatamente isso que o RingoLingo oferece.",
+  "@nossaMissaoTexto": {},
+  "diferenciaTitulo": "O que nos diferencia",
+  "@diferenciaTitulo": {},
+  "difConversaTitulo": "Conversação real",
+  "@difConversaTitulo": {},
+  "difConversaTexto": "Não são exercícios de múltipla escolha. São conversas de verdade com personagens diferentes, cada um com seu contexto, vocabulário e personalidade.",
+  "@difConversaTexto": {},
+  "difJulgamentoTitulo": "Sem julgamentos",
+  "@difJulgamentoTitulo": {},
+  "difJulgamentoTexto": "O Ringo nunca ri dos seus erros. Ele corrige, explica e encoraja, porque errar faz parte de aprender.",
+  "@difJulgamentoTexto": {},
+  "difDisponivelTitulo": "Disponível 24h",
+  "@difDisponivelTitulo": {},
+  "difDisponivelTexto": "Não precisa agendar, não precisa esperar. Quando você tiver 5 minutos, o Ringo está pronto para conversar.",
+  "@difDisponivelTexto": {},
+  "difProgressoTitulo": "Progressão visível",
+  "@difProgressoTitulo": {},
+  "difProgressoTexto": "XP, níveis e Ringos desbloqueados mostram que você está evoluindo, porque motivação precisa de evidência.",
+  "@difProgressoTexto": {},
+  "versao": "Versão {versao}",
+  "@versao": {
+    "placeholders": {
+      "versao": {
+        "type": "String"
+      }
+    }
+  },
+  "rankingSemanal": "Semanal",
+  "@rankingSemanal": {},
+  "rankingMensal": "Mensal",
+  "@rankingMensal": {},
+  "rankingGeral": "Geral",
+  "@rankingGeral": {},
+  "erroRanking": "Erro ao carregar o ranking.",
+  "@erroRanking": {},
+  "rankingSubtitulo": "Veja os maiores acumuladores de XP",
+  "@rankingSubtitulo": {},
+  "classificacaoGeral": "CLASSIFICAÇÃO GERAL",
+  "@classificacaoGeral": {},
+  "voceTag": "você",
+  "@voceTag": {},
+  "nivelN": "Nível {nivel}",
+  "@nivelN": {
+    "placeholders": {
+      "nivel": {
+        "type": "String"
+      }
+    }
+  },
+  "lembreteTituloSequencia": "Não perca sua sequência de {dias} dias!",
+  "@lembreteTituloSequencia": {
+    "placeholders": {
+      "dias": {
+        "type": "String"
+      }
+    }
+  },
+  "lembreteTituloSequenciaUm": "Não perca sua sequência de 1 dia!",
+  "@lembreteTituloSequenciaUm": {},
+  "lembreteTituloGenerico": "Bora praticar {idioma}?",
+  "@lembreteTituloGenerico": {
+    "placeholders": {
+      "idioma": {
+        "type": "String"
+      }
+    }
+  },
+  "lembreteCorpoSequencia": "Mande uma mensagem para um Ringo hoje e continue firme.",
+  "@lembreteCorpoSequencia": {},
+  "lembreteCorpoGenerico": "Seu Ringo está com saudade. 5 minutinhos já fazem diferença!",
+  "@lembreteCorpoGenerico": {},
+  "lembreteCanalNome": "Lembrete diário",
+  "@lembreteCanalNome": {},
+  "lembreteCanalDescricao": "Lembra de praticar para não perder a sequência",
+  "@lembreteCanalDescricao": {},
+  "falar": "Falar",
+  "@falar": {},
+  "ouvindo": "Ouvindo... fale agora",
+  "@ouvindo": {},
+  "pararDeOuvir": "Parar de ouvir",
+  "@pararDeOuvir": {},
+  "enviarMensagem": "Enviar mensagem",
+  "@enviarMensagem": {},
+  "erroMicrofone": "Não foi possível usar o microfone. Verifique a permissão do app.",
+  "@erroMicrofone": {},
+  "cenasTitulo": "Cenas",
+  "@cenasTitulo": {},
+  "cenasDescricao": "Situações curtas com passos. Complete todos para ganhar XP.",
+  "@cenasDescricao": {},
+  "cenaFeitaHoje": "Feita hoje",
+  "@cenaFeitaHoje": {},
+  "erroCenas": "Não foi possível carregar as cenas.",
+  "@erroCenas": {},
+  "cenaEmAndamento": "Em andamento",
+  "@cenaEmAndamento": {},
+  "dificuldadeFacil": "Fácil",
+  "@dificuldadeFacil": {},
+  "dificuldadeMedio": "Médio",
+  "@dificuldadeMedio": {},
+  "dificuldadeEPassos": "{dificuldade}, {passos} passos",
+  "@dificuldadeEPassos": {
+    "placeholders": {
+      "dificuldade": {
+        "type": "String"
+      },
+      "passos": {
+        "type": "String"
+      }
+    }
+  },
+  "continuarCenaTitulo": "Continuar a cena?",
+  "@continuarCenaTitulo": {},
+  "continuarCenaTexto": "Você parou no meio desta cena. Quer continuar de onde parou ou começar de novo?",
+  "@continuarCenaTexto": {},
+  "recomecar": "Recomeçar",
+  "@recomecar": {},
+  "passoDeTotal": "Passo {atual} de {total}",
+  "@passoDeTotal": {
+    "placeholders": {
+      "atual": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "todosOsPassos": "Todos os passos feitos",
+  "@todosOsPassos": {},
+  "verPassos": "Ver todos os passos",
+  "@verPassos": {},
+  "ocultarPassos": "Ocultar passos",
+  "@ocultarPassos": {},
+  "dicaDoPasso": "Dica do passo",
+  "@dicaDoPasso": {},
+  "cenaConcluidaTitulo": "Cena concluída",
+  "@cenaConcluidaTitulo": {},
+  "verResumo": "Ver resumo",
+  "@verResumo": {},
+  "voltar": "Voltar",
+  "@voltar": {},
+  "erroIniciarCena": "Não foi possível começar a cena.",
+  "@erroIniciarCena": {},
+  "cenaJaTerminou": "Essa cena já terminou. Comece de novo para repetir.",
+  "@cenaJaTerminou": {},
+  "cenaMensagensEMinutos": "{mensagens} mensagens em {minutos} min",
+  "@cenaMensagensEMinutos": {
+    "placeholders": {
+      "mensagens": {
+        "type": "String"
+      },
+      "minutos": {
+        "type": "String"
+      }
+    }
+  },
+  "xpCenaJaGanhoHoje": "Você já ganhou o XP desta cena hoje. Repetir conta como treino.",
+  "@xpCenaJaGanhoHoje": {},
+  "oQueCorrigir": "O que corrigir",
+  "@oQueCorrigir": {},
+  "semCorrecoesNaCena": "Nenhuma correção nesta cena.",
+  "@semCorrecoesNaCena": {},
+  "repetirCena": "Repetir cena",
+  "@repetirCena": {},
+  "cena_pedir_cafe_titulo": "Pedir um café",
+  "@cena_pedir_cafe_titulo": {},
+  "cena_pedir_cafe_p1": "Pedir uma bebida",
+  "@cena_pedir_cafe_p1": {},
+  "cena_pedir_cafe_d1": "Diga o que você quer beber. Pedidos educados costumam usar \"gostaria\" e \"por favor\".",
+  "@cena_pedir_cafe_d1": {},
+  "cena_pedir_cafe_p2": "Perguntar o preço",
+  "@cena_pedir_cafe_p2": {},
+  "cena_pedir_cafe_d2": "Pergunte quanto custa o que você pediu. É uma pergunta curta, que começa com \"quanto\".",
+  "@cena_pedir_cafe_d2": {},
+  "cena_pedir_cafe_p3": "Pedir a conta",
+  "@cena_pedir_cafe_p3": {},
+  "cena_pedir_cafe_d3": "Avise que quer pagar e peça a conta de um jeito educado.",
+  "@cena_pedir_cafe_d3": {},
+  "cena_reservar_mesa_titulo": "Reservar uma mesa",
+  "@cena_reservar_mesa_titulo": {},
+  "cena_reservar_mesa_p1": "Dizer para quantas pessoas",
+  "@cena_reservar_mesa_p1": {},
+  "cena_reservar_mesa_d1": "Diga quantas pessoas vão: um número e a palavra \"pessoas\" já bastam.",
+  "@cena_reservar_mesa_d1": {},
+  "cena_reservar_mesa_p2": "Dizer o dia e o horário",
+  "@cena_reservar_mesa_p2": {},
+  "cena_reservar_mesa_d2": "Diga em que dia e a que horas vocês querem ir, por exemplo um dia da semana e um horário.",
+  "@cena_reservar_mesa_d2": {},
+  "cena_reservar_mesa_p3": "Dar um nome para a reserva",
+  "@cena_reservar_mesa_p3": {},
+  "cena_reservar_mesa_d3": "Quando o garçom perguntar, diga em nome de quem fica a reserva.",
+  "@cena_reservar_mesa_d3": {},
+  "cena_reservar_mesa_p4": "Perguntar algo sobre o restaurante",
+  "@cena_reservar_mesa_p4": {},
+  "cena_reservar_mesa_d4": "Pergunte algo que você queira saber: se tem estacionamento, como é o cardápio ou se dá para ficar perto da janela.",
+  "@cena_reservar_mesa_d4": {},
+  "cena_apresentar_se_titulo": "Apresentar-se",
+  "@cena_apresentar_se_titulo": {},
+  "cena_apresentar_se_p1": "Dizer seu nome",
+  "@cena_apresentar_se_p1": {},
+  "cena_apresentar_se_d1": "Cumprimente o entrevistador e diga como você se chama.",
+  "@cena_apresentar_se_d1": {},
+  "cena_apresentar_se_p2": "Dizer o que você estuda ou faz",
+  "@cena_apresentar_se_p2": {},
+  "cena_apresentar_se_d2": "Conte em uma ou duas frases o que você estuda ou em que trabalha.",
+  "@cena_apresentar_se_d2": {},
+  "cena_apresentar_se_p3": "Contar um ponto forte com um exemplo",
+  "@cena_apresentar_se_p3": {},
+  "cena_apresentar_se_d3": "Diga uma qualidade sua (organizado, criativo, comunicativo...) e conte uma situação em que ela apareceu.",
+  "@cena_apresentar_se_d3": {},
+  "cena_perguntar_empresa_titulo": "Mostrar interesse na vaga",
+  "@cena_perguntar_empresa_titulo": {},
+  "cena_perguntar_empresa_p1": "Dizer por que quer a vaga",
+  "@cena_perguntar_empresa_p1": {},
+  "cena_perguntar_empresa_d1": "Explique o que te atrai nessa vaga: algo que você quer aprender ou de que gosta na área.",
+  "@cena_perguntar_empresa_d1": {},
+  "cena_perguntar_empresa_p2": "Perguntar algo sobre a empresa",
+  "@cena_perguntar_empresa_p2": {},
+  "cena_perguntar_empresa_d2": "Faça uma pergunta sobre a empresa: o que ela faz, há quanto tempo existe ou como é o ambiente.",
+  "@cena_perguntar_empresa_d2": {},
+  "cena_perguntar_empresa_p3": "Perguntar algo sobre a vaga",
+  "@cena_perguntar_empresa_p3": {},
+  "cena_perguntar_empresa_d3": "Pergunte sobre o dia a dia da vaga: as tarefas, a equipe ou o horário.",
+  "@cena_perguntar_empresa_d3": {},
+  "cena_planejar_fds_titulo": "Planejar o fim de semana",
+  "@cena_planejar_fds_titulo": {},
+  "cena_planejar_fds_p1": "Sugerir uma atividade",
+  "@cena_planejar_fds_p1": {},
+  "cena_planejar_fds_d1": "Dê uma ideia do que fazer: cinema, praia, jogar alguma coisa, comer fora...",
+  "@cena_planejar_fds_d1": {},
+  "cena_planejar_fds_p2": "Combinar o dia",
+  "@cena_planejar_fds_p2": {},
+  "cena_planejar_fds_d2": "Escolham juntos o dia: sábado ou domingo?",
+  "@cena_planejar_fds_d2": {},
+  "cena_planejar_fds_p3": "Combinar horário e lugar",
+  "@cena_planejar_fds_p3": {},
+  "cena_planejar_fds_d3": "Diga a que horas e onde vocês se encontram.",
+  "@cena_planejar_fds_d3": {},
+  "cena_recomendar_filme_titulo": "Recomendar um filme",
+  "@cena_recomendar_filme_titulo": {},
+  "cena_recomendar_filme_p1": "Dizer o nome de um filme ou série",
+  "@cena_recomendar_filme_p1": {},
+  "cena_recomendar_filme_d1": "Conte qual filme ou série você quer indicar.",
+  "@cena_recomendar_filme_d1": {},
+  "cena_recomendar_filme_p2": "Dizer sobre o que é",
+  "@cena_recomendar_filme_p2": {},
+  "cena_recomendar_filme_d2": "Explique a história em poucas frases, sem contar o final.",
+  "@cena_recomendar_filme_d2": {},
+  "cena_recomendar_filme_p3": "Dizer por que vale a pena",
+  "@cena_recomendar_filme_p3": {},
+  "cena_recomendar_filme_d3": "Dê um motivo para seu amigo assistir: os atores, a história, as partes engraçadas...",
+  "@cena_recomendar_filme_d3": {},
+  "cena_planejar_passeio_titulo": "Planejar um passeio",
+  "@cena_planejar_passeio_titulo": {},
+  "cena_planejar_passeio_p1": "Sugerir um passeio",
+  "@cena_planejar_passeio_p1": {},
+  "cena_planejar_passeio_d1": "Dê uma ideia de passeio para fazerem juntos: piquenique, cinema, tomar um sorvete...",
+  "@cena_planejar_passeio_d1": {},
+  "cena_planejar_passeio_p2": "Escolher o lugar",
+  "@cena_planejar_passeio_p2": {},
+  "cena_planejar_passeio_d2": "Digam onde vai ser: um parque, um shopping, um café...",
+  "@cena_planejar_passeio_d2": {},
+  "cena_planejar_passeio_p3": "Escolher o dia e o horário",
+  "@cena_planejar_passeio_p3": {},
+  "cena_planejar_passeio_d3": "Combinem quando: o dia da semana e a hora.",
+  "@cena_planejar_passeio_d3": {},
+  "cena_contar_dia_titulo": "Contar sobre o seu dia",
+  "@cena_contar_dia_titulo": {},
+  "cena_contar_dia_p1": "Contar o que fez de manhã",
+  "@cena_contar_dia_p1": {},
+  "cena_contar_dia_d1": "Conte uma coisa que você fez hoje de manhã, com o verbo no passado.",
+  "@cena_contar_dia_d1": {},
+  "cena_contar_dia_p2": "Contar algo que aconteceu depois",
+  "@cena_contar_dia_p2": {},
+  "cena_contar_dia_d2": "Conte algo da tarde ou da noite, também no passado.",
+  "@cena_contar_dia_d2": {},
+  "cena_contar_dia_p3": "Dizer como se sentiu",
+  "@cena_contar_dia_p3": {},
+  "cena_contar_dia_d3": "Diga se o dia foi bom, cansativo, divertido... e por quê.",
+  "@cena_contar_dia_d3": {},
+  "denunciar": "Denunciar",
+  "@denunciar": {},
+  "denunciarTitulo": "Denunciar resposta",
+  "@denunciarTitulo": {},
+  "denunciarDescricao": "Por que esta resposta é um problema? A equipe vai revisar.",
+  "@denunciarDescricao": {},
+  "motivoInapropriado": "Conteúdo impróprio",
+  "@motivoInapropriado": {},
+  "motivoOfensivo": "Ofensivo ou desrespeitoso",
+  "@motivoOfensivo": {},
+  "motivoPerigoso": "Perigoso",
+  "@motivoPerigoso": {},
+  "motivoDadosPessoais": "Pediu dados pessoais",
+  "@motivoDadosPessoais": {},
+  "motivoOutro": "Outro motivo",
+  "@motivoOutro": {},
+  "enviar": "Enviar",
+  "@enviar": {},
+  "denunciaEnviada": "Obrigado! A equipe vai revisar essa resposta.",
+  "@denunciaEnviada": {},
+  "erroDenuncia": "Não foi possível enviar a denúncia. Tente novamente.",
+  "@erroDenuncia": {},
+  "excluirConta": "Excluir conta",
+  "@excluirConta": {},
+  "excluirContaTexto": "Isso apaga definitivamente sua conta e todos os seus dados: conversas, XP, níveis, conquistas e amigos. Não dá para desfazer.",
+  "@excluirContaTexto": {},
+  "excluirContaDigite": "Para confirmar, digite {palavra}:",
+  "@excluirContaDigite": {
+    "placeholders": {
+      "palavra": {
+        "type": "String"
+      }
+    }
+  },
+  "palavraConfirmacao": "EXCLUIR",
+  "@palavraConfirmacao": {},
+  "excluirDefinitivamente": "Excluir definitivamente",
+  "@excluirDefinitivamente": {},
+  "contaExcluida": "Sua conta foi excluída.",
+  "@contaExcluida": {},
+  "erroExcluirConta": "Não foi possível excluir a conta. Tente novamente.",
+  "@erroExcluirConta": {},
+  "politicaPrivacidade": "Política de privacidade",
+  "@politicaPrivacidade": {},
+  "privacidadeTexto": "O RingoLingo guarda apenas o necessário para o app funcionar: seu nome, e-mail, suas conversas com os Ringos, seu progresso (XP, nível, sequência, missões e conquistas), os idiomas escolhidos e os amigos que você adicionar. Senhas ficam guardadas só de forma criptografada.\n\nSuas mensagens são enviadas a um serviço de inteligência artificial para gerar as respostas dos Ringos; seu e-mail não é enviado. Não usamos ferramentas de estatística ou rastreamento, não vendemos seus dados e não fazemos publicidade.\n\nOs Ringos seguem regras de segurança: não pedem dados pessoais, não produzem conteúdo impróprio e orientam a procurar um adulto de confiança (ou o CVV, 188) em situações de risco. Qualquer resposta pode ser denunciada no chat.\n\nSeus direitos (LGPD), aqui no Perfil: corrigir seu nome (Editar nome), receber uma cópia dos seus dados (Baixar meus dados) e excluir a conta com todos os dados (Excluir conta). O texto completo está em Política de privacidade e Termos de uso.",
+  "@privacidadeTexto": {},
+  "resumoTitulo": "Sua semana",
+  "@resumoTitulo": {},
+  "resumoMensagens": "mensagens",
+  "@resumoMensagens": {},
+  "resumoXp": "XP ganho",
+  "@resumoXp": {},
+  "resumoDias": "dias ativos",
+  "@resumoDias": {},
+  "resumoPalavras": "palavras",
+  "@resumoPalavras": {},
+  "resumoCorrecoes": "correções",
+  "@resumoCorrecoes": {},
+  "resumoErroComum": "Seu erro mais comum: {tipo} ({vezes}x)",
+  "@resumoErroComum": {
+    "placeholders": {
+      "tipo": {
+        "type": "String"
+      },
+      "vezes": {
+        "type": "String"
+      }
+    }
+  },
+  "resumoSemErros": "Nenhum erro repetido esta semana. Mandou bem!",
+  "@resumoSemErros": {},
+  "erroTipoTense": "tempo verbal",
+  "@erroTipoTense": {},
+  "erroTipoArticle": "artigos",
+  "@erroTipoArticle": {},
+  "erroTipoPreposition": "preposições",
+  "@erroTipoPreposition": {},
+  "erroTipoAgreement": "concordância",
+  "@erroTipoAgreement": {},
+  "erroTipoWordOrder": "ordem das palavras",
+  "@erroTipoWordOrder": {},
+  "erroTipoVocabulary": "vocabulário",
+  "@erroTipoVocabulary": {},
+  "erroTipoSpelling": "ortografia",
+  "@erroTipoSpelling": {},
+  "erroTipoOther": "outros",
+  "@erroTipoOther": {},
+  "rankingTodos": "Todos",
+  "@rankingTodos": {},
+  "rankingAmigos": "Amigos",
+  "@rankingAmigos": {},
+  "adicionarAmigo": "Adicionar amigo",
+  "@adicionarAmigo": {},
+  "seuCodigo": "Seu código de amigo",
+  "@seuCodigo": {},
+  "seuCodigoDescricao": "Mande para seus amigos te adicionarem.",
+  "@seuCodigoDescricao": {},
+  "codigoCopiado": "Código copiado!",
+  "@codigoCopiado": {},
+  "codigoDoAmigo": "Código do amigo (ex.: RINGO-ABCD2345)",
+  "@codigoDoAmigo": {},
+  "adicionar": "Adicionar",
+  "@adicionar": {},
+  "amigoAdicionado": "Amigo adicionado!",
+  "@amigoAdicionado": {},
+  "codigoInvalido": "Código de amigo inválido.",
+  "@codigoInvalido": {},
+  "semAmigos": "Você ainda não adicionou amigos. Compartilhe seu código e adicione o da sua turma!",
+  "@semAmigos": {},
+  "removerAmigo": "Remover amigo",
+  "@removerAmigo": {},
+  "removerAmigoTexto": "Remover {nome} dos seus amigos?",
+  "@removerAmigoTexto": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "remover": "Remover",
+  "@remover": {},
+  "copiar": "Copiar",
+  "@copiar": {},
+  "semanticaSequencia": "Sequência de {dias} dias",
+  "@semanticaSequencia": {
+    "placeholders": {
+      "dias": {
+        "type": "String"
+      }
+    }
+  },
+  "semanticaConversarCom": "Conversar com {ringo}",
+  "@semanticaConversarCom": {
+    "placeholders": {
+      "ringo": {
+        "type": "String"
+      }
+    }
+  },
+  "semanticaFotoPerfil": "Foto de perfil. Toque para abrir o perfil",
+  "@semanticaFotoPerfil": {},
+  "ringoGarcom": "Garçom",
+  "@ringoGarcom": {},
+  "ringoEntrevistador": "Entrevistador",
+  "@ringoEntrevistador": {},
+  "missaoConversadorNome": "Conversador",
+  "@missaoConversadorNome": {},
+  "missaoConversadorDesc": "Envie 5 mensagens para qualquer Ringo",
+  "@missaoConversadorDesc": {},
+  "missaoTagarelaNome": "Tagarela",
+  "@missaoTagarelaNome": {},
+  "missaoTagarelaDesc": "Envie 10 mensagens para qualquer Ringo",
+  "@missaoTagarelaDesc": {},
+  "missaoExploradorNome": "Explorador",
+  "@missaoExploradorNome": {},
+  "missaoExploradorDesc": "Converse com pelo menos 2 Ringos diferentes",
+  "@missaoExploradorDesc": {},
+  "conquistaMensageiroNome": "Mensageiro",
+  "@conquistaMensageiroNome": {},
+  "conquistaMensageiroDesc": "Envie 100 mensagens para os Ringos",
+  "@conquistaMensageiroDesc": {},
+  "conquistaAcumuladorNome": "Acumulador",
+  "@conquistaAcumuladorNome": {},
+  "conquistaAcumuladorDesc": "Acumule 5.000 XP no total",
+  "@conquistaAcumuladorDesc": {},
+  "conquistaVeteranoNome": "Veterano",
+  "@conquistaVeteranoNome": {},
+  "conquistaVeteranoDesc": "Use o app por 30 dias consecutivos",
+  "@conquistaVeteranoDesc": {},
+  "conquistaEvoluidoNome": "Evoluído",
+  "@conquistaEvoluidoNome": {},
+  "conquistaEvoluidoDesc": "Chegue ao nível 20",
+  "@conquistaEvoluidoDesc": {},
+  "conquistaColecionadorNome": "Colecionador",
+  "@conquistaColecionadorNome": {},
+  "conquistaColecionadorDesc": "Converse com 5 Ringos diferentes",
+  "@conquistaColecionadorDesc": {},
+  "missaoMaratonistaNome": "Maratonista",
+  "@missaoMaratonistaNome": {},
+  "missaoMaratonistaDesc": "Envie 20 mensagens hoje",
+  "@missaoMaratonistaDesc": {},
+  "missaoInvestigadorNome": "Investigador",
+  "@missaoInvestigadorNome": {},
+  "missaoInvestigadorDesc": "Toque em 3 palavras para ver a tradução",
+  "@missaoInvestigadorDesc": {},
+  "missaoEmCenaNome": "Em cena",
+  "@missaoEmCenaNome": {},
+  "missaoEmCenaDesc": "Conclua uma cena com objetivo",
+  "@missaoEmCenaDesc": {},
+  "missaoViajanteNome": "Viajante",
+  "@missaoViajanteNome": {},
+  "missaoViajanteDesc": "Converse com 3 Ringos diferentes",
+  "@missaoViajanteDesc": {},
+  "conquistaPrimeirosPassosNome": "Primeiros passos",
+  "@conquistaPrimeirosPassosNome": {},
+  "conquistaPrimeirosPassosDesc": "Envie sua primeira mensagem",
+  "@conquistaPrimeirosPassosDesc": {},
+  "conquistaDedicadoNome": "Dedicado",
+  "@conquistaDedicadoNome": {},
+  "conquistaDedicadoDesc": "Pratique 7 dias seguidos",
+  "@conquistaDedicadoDesc": {},
+  "conquistaOradorNome": "Orador",
+  "@conquistaOradorNome": {},
+  "conquistaOradorDesc": "Envie 500 mensagens",
+  "@conquistaOradorDesc": {},
+  "conquistaAprendizNome": "Aprendiz",
+  "@conquistaAprendizNome": {},
+  "conquistaAprendizDesc": "Chegue ao nível 5",
+  "@conquistaAprendizDesc": {},
+  "conquistaCuriosoNome": "Curioso",
+  "@conquistaCuriosoNome": {},
+  "conquistaCuriosoDesc": "Consulte a tradução de 50 palavras",
+  "@conquistaCuriosoDesc": {},
+  "conquistaAtorNome": "Ator",
+  "@conquistaAtorNome": {},
+  "conquistaAtorDesc": "Conclua 5 cenas com objetivo",
+  "@conquistaAtorDesc": {},
+  "conquistaPoliglotaNome": "Poliglota",
+  "@conquistaPoliglotaNome": {},
+  "conquistaPoliglotaDesc": "Pratique dois idiomas diferentes",
+  "@conquistaPoliglotaDesc": {},
+  "conquistaTurmaNome": "Turma",
+  "@conquistaTurmaNome": {},
+  "conquistaTurmaDesc": "Adicione um amigo",
+  "@conquistaTurmaDesc": {},
+  "conquistaDisciplinadoNome": "Disciplinado",
+  "@conquistaDisciplinadoNome": {},
+  "conquistaDisciplinadoDesc": "Conclua 20 missões diárias",
+  "@conquistaDisciplinadoDesc": {},
+  "aceitoTermos": "Li e aceito os Termos de Uso e a Política de Privacidade",
+  "@aceitoTermos": {},
+  "tenho13Anos": "Tenho 13 anos ou mais",
+  "@tenho13Anos": {},
+  "verTermos": "Ver Termos de Uso",
+  "@verTermos": {},
+  "verPolitica": "Ver Política de Privacidade",
+  "@verPolitica": {},
+  "precisaAceitarTermos": "Para continuar, aceite os Termos e confirme que tem 13 anos ou mais.",
+  "@precisaAceitarTermos": {},
+  "menorDe13": "O RingoLingo é para pessoas com 13 anos ou mais.",
+  "@menorDe13": {},
+  "termosTitulo": "Termos e privacidade",
+  "@termosTitulo": {},
+  "termosExplicacao": "Antes de continuar, leia e aceite os Termos de Uso e a Política de Privacidade do RingoLingo. Eles explicam quais dados guardamos, para quê, e como você pode corrigir, baixar ou apagar seus dados a qualquer momento.",
+  "@termosExplicacao": {},
+  "aceitarEContinuar": "Aceitar e continuar",
+  "@aceitarEContinuar": {},
+  "erroAceitarTermos": "Não foi possível registrar o aceite. Tente novamente.",
+  "@erroAceitarTermos": {},
+  "termosDeUso": "Termos de uso",
+  "@termosDeUso": {},
+  "editarNome": "Editar nome",
+  "@editarNome": {},
+  "seuNome": "Seu nome",
+  "@seuNome": {},
+  "nomeAtualizado": "Nome atualizado!",
+  "@nomeAtualizado": {},
+  "nomeEmUso": "Esse nome já está em uso.",
+  "@nomeEmUso": {},
+  "baixarMeusDados": "Baixar meus dados",
+  "@baixarMeusDados": {},
+  "erroBaixarDados": "Não foi possível baixar seus dados. Tente novamente mais tarde.",
+  "@erroBaixarDados": {}
+}
