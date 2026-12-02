@@ -344,6 +344,13 @@ namespace Ringolingo
             app.UseStaticFiles();
             app.MapControllers();
 
+            // Saúde do servidor: o Render chama esta rota para saber se o
+            // servidor subiu e consegue falar com o banco.
+            app.MapGet("/saude", async (AppDbContext db) =>
+                await db.Database.CanConnectAsync()
+                    ? Results.Ok(new { status = "ok" })
+                    : Results.Json(new { status = "sem banco" }, statusCode: 503));
+
             app.Run();
         }
 

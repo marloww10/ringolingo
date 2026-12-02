@@ -1,0 +1,9 @@
+# Não manda para a imagem o que é gerado ou pessoal
+bin/
+obj/
+.vs/
+*.user
+.env
+.env.local
+appsettings.Development.json
+rodar-local.sh
