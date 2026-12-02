@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:ringolingo/services/som_service.dart';
 import 'package:ringolingo/services/vibracao.dart';
 import 'package:ringolingo/theme/cores.dart';
 
@@ -81,6 +82,7 @@ class _BotaoRingoState extends State<BotaoRingo> {
       _apertouEm = DateTime.now();
       setState(() => _apertado = true);
       Vibracao.leve();
+      SomService.tocar(Som.toque);
       return;
     }
     final falta = _apertoMinimo - DateTime.now().difference(_apertouEm);

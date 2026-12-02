@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:ringolingo/services/som_service.dart';
+import 'package:ringolingo/services/vibracao.dart';
 import 'package:ringolingo/widgets/botao_ringo.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lottie/lottie.dart';
@@ -25,6 +27,8 @@ class _LevelUpPageState extends State<LevelUpPage> {
       duration: const Duration(seconds: 3),
     );
     _confettiController.play(); // Começa a soltar confetes assim que entra
+    SomService.tocar(Som.nivel);
+    Vibracao.forte();
   }
 
   @override

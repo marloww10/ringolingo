@@ -464,6 +464,8 @@
   "@xpTotal": {},
   "lembreteDiario": "Lembrete diário (19h)",
   "@lembreteDiario": {},
+  "sons": "Sons",
+  "@sons": {},
   "tema": "Tema",
   "@tema": {},
   "temaClaro": "Claro",

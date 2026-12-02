@@ -188,6 +188,7 @@ TEXTOS = {
   "fotoInvalida": ("Cole um link de imagem válido (começando com https://) ou escolha um Ringo.", "Pega un enlace de imagen válido (que empiece con https://) o elige un Ringo.", "Collez un lien d'image valide (commençant par https://) ou choisissez un Ringo."),
   "xpTotal": ("XP Total", "XP total", "XP total"),
   "lembreteDiario": ("Lembrete diário (19h)", "Recordatorio diario (19 h)", "Rappel quotidien (19 h)"),
+  "sons": ("Sons", "Sonidos", "Sons"),
   "tema": ("Tema", "Tema", "Thème"),
   "temaClaro": ("Claro", "Claro", "Clair"),
   "temaEscuro": ("Escuro", "Oscuro", "Sombre"),
