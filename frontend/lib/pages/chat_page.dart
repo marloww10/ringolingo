@@ -1,11 +1,11 @@
 import 'dart:math' as math;
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:ringolingo/widgets/ringo/ringo_animado.dart';
 import 'package:ringolingo/widgets/celebracoes.dart';
 import 'package:ringolingo/models/recompensas_model.dart';
 import 'package:ringolingo/services/som_service.dart';
 import 'package:ringolingo/widgets/botao_ringo.dart';
-import 'package:lottie/lottie.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import 'package:ringolingo/models/cena_model.dart';
@@ -94,7 +94,22 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
   int _paginaHistorico = 1;
 
   static const _tamanhoPagina = 30;
-  String get _avatarUrl => '${ApiService.baseUrl}${widget.ringo.imagemUrl}';
+  // O Ringo animado do cabeçalho: reage ao que está acontecendo no chat e
+  // dá um "oi" ao abrir. Cada reação (acertou, corrigindo) toca uma vez.
+  RingoEstado? _reacaoRingo = RingoEstado.oi;
+  int _reacaoId = 1;
+
+  RingoEstado get _estadoRingo {
+    if (_ouvindo) return RingoEstado.ouvindo;
+    if (_chaveFalando != null) return RingoEstado.falando;
+    if (_digitando) return RingoEstado.pensando;
+    return RingoEstado.parado;
+  }
+
+  void _reagir(RingoEstado reacao) {
+    _reacaoRingo = reacao;
+    _reacaoId++;
+  }
 
   // Incrementado ao reiniciar o chat, para descartar respostas que chegarem
   // depois de a conversa ter sido apagada.
@@ -1146,6 +1161,10 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
       final temCorrecao = (partes['correction'] ?? '').toString().isNotEmpty;
       // Acertou a frase: o Ringo dá um pulinho de alegria.
       msgRingo['comemorar'] = !temCorrecao;
+      setState(
+        () =>
+            _reagir(temCorrecao ? RingoEstado.corrigindo : RingoEstado.acertou),
+      );
       SomService.tocar(temCorrecao ? Som.correcao : Som.resposta);
 
       // O que esta mensagem trouxe (servidor novo); sem isso, +10 XP.
@@ -1233,10 +1252,12 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
             : const Color(0xFFE8F1FF),
         title: Row(
           children: [
-            CircleAvatar(
-              backgroundImage: NetworkImage(_avatarUrl),
-              onBackgroundImageError: (_, _) {},
-              radius: 20,
+            RingoAnimado(
+              persona: widget.ringo.nome,
+              tamanho: 46,
+              estado: _estadoRingo,
+              reacao: _reacaoRingo,
+              reacaoId: _reacaoId,
             ),
             const SizedBox(width: 10),
             Flexible(
@@ -1378,13 +1399,12 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // O Ringo acenando (toca uma vez) no lugar do emoji.
-              ExcludeSemantics(
-                child: Lottie.asset(
-                  'lib/assets/ringoSaudacao.json',
-                  height: 140,
-                  repeat: false,
-                ),
+              // O próprio Ringo da conversa acenando.
+              RingoAnimado(
+                persona: widget.ringo.nome,
+                tamanho: 150,
+                reacao: RingoEstado.oi,
+                reacaoId: 1,
               ),
               const SizedBox(height: 8),
               Text(
@@ -1614,10 +1634,10 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
         children: [
           _AvatarQuePula(
             pular: msg['comemorar'] == true,
-            child: CircleAvatar(
-              backgroundImage: NetworkImage(_avatarUrl),
-              onBackgroundImageError: (_, _) {},
-              radius: 16,
+            child: RingoAnimado(
+              persona: widget.ringo.nome,
+              tamanho: 36,
+              animar: false,
             ),
           ),
           const SizedBox(width: 8),
@@ -1951,10 +1971,10 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          CircleAvatar(
-            backgroundImage: NetworkImage(_avatarUrl),
-            onBackgroundImageError: (_, _) {},
-            radius: 16,
+          RingoAnimado(
+            persona: widget.ringo.nome,
+            tamanho: 36,
+            estado: RingoEstado.pensando,
           ),
           const SizedBox(width: 8),
           Container(

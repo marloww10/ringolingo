@@ -109,6 +109,7 @@ flutter:
     - lib/assets/ringoSaudacao.json
     - lib/assets/ringo_happy.json
     - lib/assets/sons/
+    - lib/assets/ringos/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
