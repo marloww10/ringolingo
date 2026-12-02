@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:ringolingo/pages/teladecarregamento_page.dart';
+import 'package:ringolingo/theme/cores.dart';
+import 'package:ringolingo/l10n/l10n.dart';
 
 class EsquecisenhaPage extends StatefulWidget {
   const EsquecisenhaPage({super.key});
@@ -12,14 +14,14 @@ class _EsquecisenhaPageState extends State<EsquecisenhaPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text("Esqueci a senha")),
+      appBar: AppBar(title: Text(context.t.esqueciSenhaTitulo)),
       body: SingleChildScrollView(
         child: Center(
           child: Padding(
             padding: EdgeInsetsGeometry.symmetric(vertical: 50, horizontal: 20),
             child: Column(
               children: [
-                TextField(decoration: InputDecoration(hintText: "Email")),
+                TextField(decoration: InputDecoration(hintText: context.t.email)),
                 SizedBox(height: 15),
                 SizedBox(
                   width: double.infinity,
@@ -42,24 +44,24 @@ class _EsquecisenhaPageState extends State<EsquecisenhaPage> {
                           border: Border(
                             bottom: BorderSide(
                               width: 6,
-                              color: Color(0xFF4DA3FF),
+                              color: Cores.azul,
                             ),
                             left: BorderSide(
                               width: 2,
-                              color: Color(0xFF4DA3FF),
+                              color: Cores.azul,
                             ),
                             right: BorderSide(
                               width: 2,
-                              color: Color(0xFF4DA3FF),
+                              color: Cores.azul,
                             ),
-                            top: BorderSide(width: 2, color: Color(0xFF4DA3FF)),
+                            top: BorderSide(width: 2, color: Cores.azul),
                           ),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
-                              "Entrar",
+                              context.t.entrar,
                               style: TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
