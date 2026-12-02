@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:ringolingo/widgets/celebracoes.dart';
 import 'package:ringolingo/widgets/imagem_ringo.dart';
 import 'package:ringolingo/widgets/botao_ringo.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -872,20 +873,27 @@ class _HomePageState extends State<HomePage> {
                           ],
                         ),
                         const SizedBox(height: 12),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: LinearProgressIndicator(
-                            value: progresso,
-                            minHeight: 8,
-                            backgroundColor: const Color(0xFFD0E4FF),
-                            valueColor: const AlwaysStoppedAnimation<Color>(
-                              Cores.azul,
+                        // A barra enche e o número "conta" quando o XP muda.
+                        TweenAnimationBuilder<double>(
+                          tween: Tween(end: progresso.clamp(0.0, 1.0)),
+                          duration: const Duration(milliseconds: 900),
+                          curve: Curves.easeOutCubic,
+                          builder: (context, valor, _) => ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: LinearProgressIndicator(
+                              value: valor,
+                              minHeight: 8,
+                              backgroundColor: const Color(0xFFD0E4FF),
+                              valueColor: const AlwaysStoppedAnimation<Color>(
+                                Cores.azul,
+                              ),
                             ),
                           ),
                         ),
                         const SizedBox(height: 6),
-                        Text(
-                          '$_xpDoNivel / $_xpNecessario XP',
+                        NumeroContando(
+                          valor: _xpDoNivel,
+                          formato: (n) => '$n / $_xpNecessario XP',
                           style: TextStyle(
                             fontSize: 11,
                             color: Colors.grey[600],

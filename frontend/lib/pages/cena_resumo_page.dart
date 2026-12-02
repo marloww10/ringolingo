@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ringolingo/widgets/botao_ringo.dart';
+import 'package:ringolingo/widgets/celebracoes.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lottie/lottie.dart';
 import 'package:ringolingo/l10n/l10n.dart';
@@ -48,10 +49,12 @@ class CenaResumoPage extends StatelessWidget {
                   ExcludeSemantics(
                     child: Lottie.asset(
                       'lib/assets/ringo_happy.json',
-                      height: 130,
+                      height: 110,
                       repeat: false,
                     ),
                   ),
+                  EstrelasDaCena(estrelas: estrelasDaCena(correcoes.length)),
+                  const SizedBox(height: 12),
                   Text(
                     t.cenaConcluidaTitulo,
                     textAlign: TextAlign.center,

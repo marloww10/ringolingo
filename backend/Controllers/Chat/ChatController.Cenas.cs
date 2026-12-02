@@ -233,6 +233,7 @@ namespace Ringolingo.Controllers
 
             var xpGanho = 0;
             var xpJaGanhoHoje = false;
+            var antesDaCena = await FotoDoProgresso(usuarioId);
             if (concluiu)
             {
                 if (await CenaFeitaHoje(usuarioId, cena))
@@ -245,7 +246,7 @@ namespace Ringolingo.Controllers
                     xpGanho = cena.Xp;
                 }
             }
-            await RegistrarPratica(usuarioId, persona.Id);
+            var recompensas = await RegistrarPratica(usuarioId, persona.Id, antesDaCena);
 
             object? resumo = null;
             if (concluiu)
@@ -271,6 +272,7 @@ namespace Ringolingo.Controllers
                 xpGanho,
                 xpJaGanhoHoje,
                 resumo,
+                recompensas,
             });
         }
     }

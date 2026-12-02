@@ -223,6 +223,30 @@
   "@feito": {},
   "missaoConcluida": "Missão concluída!",
   "@missaoConcluida": {},
+  "conquistaDesbloqueada": "CONQUISTA DESBLOQUEADA",
+  "@conquistaDesbloqueada": {},
+  "sequenciaComecou": "Sequência começou!",
+  "@sequenciaComecou": {},
+  "sequenciaDias": "{n} dias seguidos!",
+  "@sequenciaDias": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "sequenciaVolteAmanha": "Volte amanhã para manter a chama acesa.",
+  "@sequenciaVolteAmanha": {},
+  "sequenciaMarco": "Que sequência!",
+  "@sequenciaMarco": {},
+  "estrelasCena": "{n} de 3 estrelas",
+  "@estrelasCena": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "previaVoce": "Você: {texto}",
   "@previaVoce": {
     "placeholders": {

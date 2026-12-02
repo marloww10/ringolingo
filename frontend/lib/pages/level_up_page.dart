@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ringolingo/widgets/celebracoes.dart';
 import 'package:ringolingo/services/som_service.dart';
 import 'package:ringolingo/services/vibracao.dart';
 import 'package:ringolingo/widgets/botao_ringo.dart';
@@ -58,7 +59,51 @@ class _LevelUpPageState extends State<LevelUpPage> {
                       color: Cores.azul,
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 16),
+                  // O número do nível "pula" e conta do anterior até o novo.
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0.2, end: 1),
+                    duration:
+                        MediaQuery.maybeDisableAnimationsOf(context) ?? false
+                        ? Duration.zero
+                        : const Duration(milliseconds: 1100),
+                    curve: Curves.elasticOut,
+                    builder: (context, escala, _) => Transform.scale(
+                      scale: escala,
+                      child: Container(
+                        width: 120,
+                        height: 120,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Cores.azul,
+                          border: const Border(
+                            bottom: BorderSide(
+                              color: Cores.azulEscuro,
+                              width: 8,
+                            ),
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Cores.azul.withValues(alpha: 0.35),
+                              blurRadius: 24,
+                            ),
+                          ],
+                        ),
+                        child: NumeroContando(
+                          valor: widget.novoNivel,
+                          desde: widget.novoNivel - 1,
+                          formato: (n) => '$n',
+                          style: GoogleFonts.poppins(
+                            fontSize: 52,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
                   Text(
                     context.t.levelUpTexto(
                       '${widget.novoNivel}',
@@ -73,7 +118,7 @@ class _LevelUpPageState extends State<LevelUpPage> {
                   ),
                   const SizedBox(height: 20),
                   SizedBox(
-                    height: 280,
+                    height: 200,
                     child: Lottie.asset(
                       'lib/assets/ringo_happy.json',
                       repeat: true,

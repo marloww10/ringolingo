@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:ringolingo/widgets/celebracoes.dart';
+import 'package:ringolingo/models/recompensas_model.dart';
 import 'package:ringolingo/services/som_service.dart';
 import 'package:ringolingo/widgets/botao_ringo.dart';
 import 'package:lottie/lottie.dart';
@@ -83,6 +86,7 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
   bool _digitando = false;
   bool _reiniciando = false;
   bool _mostrarXp = false;
+  int _xpDaAnimacao = 10;
   bool _carregandoHistorico = true;
   bool _carregandoMais = false;
   bool _temMaisHistorico = false;
@@ -937,9 +941,12 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
     });
   }
 
-  void _mostrarAnimacaoXp() {
+  void _mostrarAnimacaoXp(int xp) {
     if (!mounted) return;
-    setState(() => _mostrarXp = true);
+    setState(() {
+      _mostrarXp = true;
+      _xpDaAnimacao = xp;
+    });
     // Se outra animação começar antes desta acabar, este future é cancelado
     // e só o último esconde o "+10 XP".
     _xpController.forward(from: 0).whenComplete(() {
@@ -1122,12 +1129,30 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
       final partes = msgRingo['partes'] as Map;
       final temCorrecao = (partes['correction'] ?? '').toString().isNotEmpty;
       SomService.tocar(temCorrecao ? Som.correcao : Som.resposta);
-      SomService.tocar(Som.xp, atraso: const Duration(milliseconds: 380));
-      _mostrarAnimacaoXp();
+
+      // O que esta mensagem trouxe (servidor novo); sem isso, +10 XP.
+      final dados = resposta.dados;
+      final recompensas = Recompensas.deResposta(dados);
+      final xpDaVez = recompensas?.xpGanho ?? 10;
+      if (xpDaVez > 0) {
+        SomService.tocar(Som.xp, atraso: const Duration(milliseconds: 380));
+        _mostrarAnimacaoXp(xpDaVez);
+      }
+      if (recompensas != null) {
+        final auth = AuthProvider();
+        auth.atualizarXp(
+          recompensas.nivel,
+          recompensas.xpTotal,
+          recompensas.xpDoNivel,
+          recompensas.xpNecessario,
+        );
+        if (recompensas.sequencia > 0) {
+          auth.atualizarStreak(recompensas.sequencia);
+        }
+      }
       // Praticou hoje: o lembrete de hoje não precisa mais tocar.
       LembreteService.marcarPraticaDeHoje(streak: AuthProvider().streak ?? 0);
 
-      final dados = resposta.dados;
       if (_emCena && dados != null) {
         final passosAntes = _passosFeitos.length;
         setState(() {
@@ -1153,14 +1178,28 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
             atraso: const Duration(milliseconds: 800),
           );
         }
-        // Dá tempo de ler a despedida do Ringo antes do resumo.
-        if (_cenaConcluida) {
-          Future.delayed(const Duration(milliseconds: 1500), () {
-            if (mounted) _abrirResumoCena();
-          });
-        }
       }
+      unawaited(
+        _comemorar(recompensas, abrirResumo: _emCena && _cenaConcluida),
+      );
     }
+  }
+
+  /// Comemora missões, conquistas, nível e sequência (uma de cada vez) e,
+  /// no fim de uma cena, abre o resumo. Espera um pouco para dar tempo de
+  /// ler a resposta do Ringo.
+  Future<void> _comemorar(Recompensas? r, {required bool abrirResumo}) async {
+    final temFesta =
+        r != null &&
+        (r.missoes.isNotEmpty ||
+            r.conquistas.isNotEmpty ||
+            r.subiuDeNivel ||
+            (r.primeiraDoDia && r.sequencia > 0));
+    if (!temFesta && !abrirResumo) return;
+    await Future.delayed(Duration(milliseconds: abrirResumo ? 1500 : 900));
+    if (!mounted) return;
+    if (temFesta) await celebrar(context, r);
+    if (abrirResumo && mounted) await _abrirResumoCena();
   }
 
   @override
@@ -1271,17 +1310,17 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
                           offset: Offset(0, _xpOffset.value),
                           child: Opacity(
                             opacity: _xpOpacity.value,
-                            child: const Row(
+                            child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(
+                                const Icon(
                                   Icons.bolt_rounded,
                                   size: 18,
                                   color: Cores.azul,
                                 ),
-                                SizedBox(width: 2),
+                                const SizedBox(width: 2),
                                 Text(
-                                  '+10 XP',
+                                  '+$_xpDaAnimacao XP',
                                   style: TextStyle(
                                     color: Cores.azul,
                                     fontWeight: FontWeight.bold,
