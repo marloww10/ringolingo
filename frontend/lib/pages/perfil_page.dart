@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:ringolingo/pages/conquista_page.dart';
-import 'package:ringolingo/pages/inicio_page.dart';
+import 'package:ringolingo/pages/main_page.dart';
+import 'package:ringolingo/pages/correcoes_page.dart';
 import 'package:ringolingo/pages/language_selection_page.dart';
 import 'package:ringolingo/pages/quem_somos_page.dart';
-import 'package:ringolingo/pages/ranking_page.dart';
 import 'package:ringolingo/providers/auth_provider.dart';
 import 'package:ringolingo/services/api_service.dart';
+import 'package:ringolingo/services/sessao_service.dart';
+import 'package:ringolingo/services/lembrete_service.dart';
+import 'package:ringolingo/services/tema_service.dart';
+import 'package:ringolingo/models/ringo_model.dart';
+import 'package:ringolingo/widgets/foto_perfil.dart';
 import 'package:ringolingo/services/analytics_service.dart';
+import 'package:ringolingo/theme/cores.dart';
+import 'package:ringolingo/l10n/l10n.dart';
+import 'package:ringolingo/pages/privacidade_page.dart';
 
 class PerfilPage extends StatefulWidget {
   const PerfilPage({super.key});
@@ -17,10 +24,15 @@ class PerfilPage extends StatefulWidget {
 }
 
 class _PerfilPageState extends State<PerfilPage> {
+  bool _lembreteAtivo = true;
+
   @override
   void initState() {
     super.initState();
     _atualizarXp();
+    LembreteService.ativo().then((v) {
+      if (mounted) setState(() => _lembreteAtivo = v);
+    });
   }
 
   Future<void> _atualizarXp() async {
@@ -38,34 +50,136 @@ class _PerfilPageState extends State<PerfilPage> {
     }
   }
 
-  void _editarFoto(BuildContext context) {
-    final controller = TextEditingController();
+  Future<void> _salvarFoto(String url, BuildContext dialogContext) async {
     final auth = AuthProvider();
+    final token = auth.token;
+    if (url.isEmpty || token == null) return;
+
+    final erro = await ApiService.atualizarFoto(token, url);
+    if (erro == null) {
+      auth.atualizarFoto(url);
+      AnalyticsService.perfilEditarFoto();
+      if (mounted) setState(() {});
+    }
+    if (dialogContext.mounted) Navigator.pop(dialogContext);
+    if (erro != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(erro), backgroundColor: Colors.redAccent),
+      );
+    }
+  }
+
+  /// Foto de perfil: um dos Ringos. (Link de imagem qualquer não é mais
+  /// aceito: aparecia para outras pessoas no ranking.)
+  void _editarFoto(BuildContext context) {
+    final nivel = AuthProvider().nivel ?? 1;
+    // Busca uma vez por abertura da janela.
+    final personas = ApiService.buscarPersonas();
+
     showDialog(
       context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Alterar foto de perfil'),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(hintText: 'Cole a URL da imagem'),
+      builder: (dialogContext) => AlertDialog(
+        title: Text(context.t.alterarFoto),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                context.t.escolhaRingo,
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 10),
+              FutureBuilder<List<RingoModel>?>(
+                future: personas,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState != ConnectionState.done) {
+                    return const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: Center(child: CircularProgressIndicator()),
+                    );
+                  }
+                  final ringos = snapshot.data ?? [];
+                  if (ringos.isEmpty) {
+                    return Text(
+                      context.t.erroCarregarRingos,
+                      style: TextStyle(color: context.corTextoSuave),
+                    );
+                  }
+                  return Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      for (final ringo in ringos)
+                        _opcaoRingo(ringo, nivel, dialogContext),
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancelar'),
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(context.t.cancelar),
           ),
-          TextButton(
-            onPressed: () async {
-              final url = controller.text.trim();
-              if (url.isEmpty || auth.id == null) return;
-              final erro = await ApiService.atualizarFoto(auth.token ?? '', url);
-              if (erro == null) {
-                auth.atualizarFoto(url);
-                if (mounted) setState(() {});
-              }
-              if (context.mounted) Navigator.pop(context);
-            },
-            child: const Text('Salvar'),
+        ],
+      ),
+    );
+  }
+
+  /// Um Ringo para escolher como foto. Os ainda bloqueados (nível) aparecem
+  /// com cadeado — vira um objetivo a mais para subir de nível.
+  Widget _opcaoRingo(RingoModel ringo, int nivel, BuildContext dialogContext) {
+    final desbloqueado = nivel >= ringo.nivelNecessario;
+    final selecionado = AuthProvider().fotoUrl == ringo.imagemUrl;
+    return GestureDetector(
+      onTap: desbloqueado
+          ? () => _salvarFoto(ringo.imagemUrl, dialogContext)
+          : () => ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  context.t.ringoLiberaNivel(
+                    context.t.nomeRingo(ringo.nome),
+                    '${ringo.nivelNecessario}',
+                  ),
+                ),
+              ),
+            ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: selecionado ? Cores.azul : Colors.transparent,
+                    width: 3,
+                  ),
+                ),
+                child: Opacity(
+                  opacity: desbloqueado ? 1 : 0.35,
+                  child: FotoPerfil(url: ringo.imagemUrl, raio: 28),
+                ),
+              ),
+              if (!desbloqueado)
+                Icon(Icons.lock, color: context.corTextoSuave, size: 22),
+            ],
+          ),
+          const SizedBox(height: 4),
+          SizedBox(
+            width: 70,
+            child: Text(
+              context.t.nomeRingo(ringo.nome),
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 11),
+            ),
           ),
         ],
       ),
@@ -83,9 +197,9 @@ class _PerfilPageState extends State<PerfilPage> {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: const Color(0xFF4DA3FF),
+        backgroundColor: Cores.azul,
         foregroundColor: Colors.white,
-        title: const Text("Perfil", style: TextStyle(color: Colors.white)),
+        title: Text(context.t.abaPerfil, style: TextStyle(color: Colors.white)),
       ),
       body: SingleChildScrollView(
         child: Column(
@@ -93,7 +207,7 @@ class _PerfilPageState extends State<PerfilPage> {
             Container(
               width: double.infinity,
               decoration: const BoxDecoration(
-                color: Color(0xFF4DA3FF),
+                color: Cores.azul,
                 borderRadius: BorderRadius.only(
                   bottomLeft: Radius.circular(50),
                   bottomRight: Radius.circular(50),
@@ -111,15 +225,7 @@ class _PerfilPageState extends State<PerfilPage> {
                         AnalyticsService.perfilEditarFoto();
                         _editarFoto(context);
                       },
-                      child: CircleAvatar(
-                        radius: 60,
-                        backgroundImage:
-                            auth.fotoUrl != null && auth.fotoUrl!.isNotEmpty
-                                ? NetworkImage(auth.fotoUrl!) as ImageProvider
-                                : const AssetImage(
-                                    "lib/assets/ringoEntrevistador.png",
-                                  ),
-                      ),
+                      child: FotoPerfil(url: auth.fotoUrl, raio: 60),
                     ),
                     const SizedBox(height: 20),
                     Text(
@@ -136,7 +242,7 @@ class _PerfilPageState extends State<PerfilPage> {
                       child: Row(
                         children: [
                           Text(
-                            "Nv.$nivel",
+                            context.t.nivelCurto('$nivel'),
                             style: const TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.bold,
@@ -176,10 +282,28 @@ class _PerfilPageState extends State<PerfilPage> {
                 children: [
                   _itemCard(
                     icon: Icons.star_rounded,
-                    label: "XP Total",
+                    label: context.t.xpTotal,
                     valor: "$xpTotal XP",
-                    iconColor: const Color(0xFF4DA3FF),
-                    bgColor: const Color(0xFFEEF4FF),
+                    iconColor: Cores.azul,
+                    bgColor: context.corBolha,
+                  ),
+                  const SizedBox(height: 10),
+
+                  // Minhas correções
+                  GestureDetector(
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const CorrecoesPage()),
+                    ),
+                    child: _itemCard(
+                      icon: Icons.spellcheck_rounded,
+                      label: context.t.minhasCorrecoes,
+                      iconColor: const Color(0xFF2E9E5B),
+                      bgColor: const Color(0xFFEAF7EE),
+                      trailing: Icon(
+                        Icons.chevron_right_rounded,
+                        color: Colors.grey.shade400,
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 10),
 
@@ -187,15 +311,11 @@ class _PerfilPageState extends State<PerfilPage> {
                   GestureDetector(
                     onTap: () async {
                       await AnalyticsService.perfilConquistas();
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (context) => ConquistasPage(),
-                        ),
-                      );
+                      MainPage.irPara(MainPage.conquistas);
                     },
                     child: _itemCard(
                       icon: Icons.emoji_events_rounded,
-                      label: "Conquistas",
+                      label: context.t.abaConquistas,
                       iconColor: const Color(0xFFFFAA00),
                       bgColor: const Color(0xFFFFF8E7),
                       trailing: Icon(
@@ -208,21 +328,66 @@ class _PerfilPageState extends State<PerfilPage> {
 
                   // Ranking
                   GestureDetector(
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const RankingPage(),
-                        ),
-                      );
-                    },
+                    onTap: () => MainPage.irPara(MainPage.ranking),
                     child: _itemCard(
                       icon: Icons.leaderboard_rounded,
-                      label: "Ranking",
-                      iconColor: const Color(0xFF4DA3FF),
-                      bgColor: const Color(0xFFEEF4FF),
+                      label: context.t.abaRanking,
+                      iconColor: Cores.azul,
+                      bgColor: context.corBolha,
                       trailing: Icon(
                         Icons.chevron_right_rounded,
                         color: Colors.grey.shade400,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+
+                  // Lembrete diário
+                  _itemCard(
+                    icon: Icons.notifications_active_rounded,
+                    label: context.t.lembreteDiario,
+                    iconColor: const Color(0xFFFF7A00),
+                    bgColor: const Color(0xFFFFF1E5),
+                    trailing: Switch(
+                      value: _lembreteAtivo,
+                      activeThumbColor: Cores.azul,
+                      onChanged: (valor) {
+                        setState(() => _lembreteAtivo = valor);
+                        LembreteService.definirAtivo(
+                          valor,
+                          streak: AuthProvider().streak ?? 0,
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+
+                  // Tema (claro / escuro / igual ao celular)
+                  ValueListenableBuilder<ThemeMode>(
+                    valueListenable: TemaService.modo,
+                    builder: (context, modo, _) => _itemCard(
+                      icon: Icons.dark_mode_rounded,
+                      label: context.t.tema,
+                      iconColor: const Color(0xFF5C6BC0),
+                      bgColor: context.corBolha,
+                      trailing: DropdownButton<ThemeMode>(
+                        value: modo,
+                        underline: const SizedBox.shrink(),
+                        borderRadius: BorderRadius.circular(12),
+                        items: [
+                          for (final m in [
+                            ThemeMode.system,
+                            ThemeMode.light,
+                            ThemeMode.dark,
+                          ])
+                            DropdownMenuItem(
+                              value: m,
+                              child: Text(TemaService.nome(context.t, m)),
+                            ),
+                        ],
+                        onChanged: (m) {
+                          if (m != null) TemaService.definir(m);
+                        },
                       ),
                     ),
                   ),
@@ -240,7 +405,10 @@ class _PerfilPageState extends State<PerfilPage> {
                     },
                     child: _itemCard(
                       icon: Icons.language_rounded,
-                      label: "Idiomas",
+                      label: context.t.idiomasTitulo,
+                      valor: context.t.aprendendoIdioma(
+                        context.t.idiomaPraticado,
+                      ),
                       iconColor: const Color(0xFF34C759),
                       bgColor: const Color(0xFFEAF7EE),
                       trailing: Icon(
@@ -263,7 +431,7 @@ class _PerfilPageState extends State<PerfilPage> {
                     },
                     child: _itemCard(
                       icon: Icons.info_outline_rounded,
-                      label: "Quem somos",
+                      label: context.t.quemSomos,
                       iconColor: const Color(0xFF7B61FF),
                       bgColor: const Color(0xFFF3EEFF),
                       trailing: Icon(
@@ -273,6 +441,25 @@ class _PerfilPageState extends State<PerfilPage> {
                     ),
                   ),
 
+                  const SizedBox(height: 10),
+                  // Política de privacidade (Google Play / LGPD)
+                  GestureDetector(
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const PrivacidadePage(),
+                      ),
+                    ),
+                    child: _itemCard(
+                      icon: Icons.privacy_tip_outlined,
+                      label: context.t.politicaPrivacidade,
+                      iconColor: Colors.blueGrey,
+                      bgColor: context.corBolha,
+                      trailing: Icon(
+                        Icons.chevron_right_rounded,
+                        color: Colors.grey.shade400,
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 30),
 
                   // Botão Sair
@@ -287,10 +474,8 @@ class _PerfilPageState extends State<PerfilPage> {
                             context: context,
                             builder: (BuildContext dialogContext) {
                               return AlertDialog(
-                                title: const Text("Sair do aplicativo"),
-                                content: const Text(
-                                  "Tem certeza de que deseja sair da sua conta?",
-                                ),
+                                title: Text(context.t.sairDoAplicativo),
+                                content: Text(context.t.certezaSairConta),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(15),
                                 ),
@@ -299,28 +484,22 @@ class _PerfilPageState extends State<PerfilPage> {
                                     onPressed: () {
                                       Navigator.pop(dialogContext);
                                     },
-                                    child: const Text(
-                                      "Não, continuar",
-                                      style: TextStyle(color: Colors.black),
+                                    child: Text(
+                                      context.t.naoContinuar,
+                                      style: TextStyle(
+                                        color: context.corTextoForte,
+                                      ),
                                     ),
                                   ),
                                   TextButton(
                                     onPressed: () async {
                                       Navigator.pop(dialogContext);
                                       AnalyticsService.perfilLogout();
-                                      AuthProvider().encerrarSessao();
-                                      if (context.mounted) {
-                                        Navigator.pushAndRemoveUntil(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (_) => const InicioPage(),
-                                          ),
-                                          (route) => false,
-                                        );
-                                      }
+                                      // Desloga também do Google/Supabase.
+                                      await SessaoService.sair();
                                     },
-                                    child: const Text(
-                                      "Sim, quero sair",
+                                    child: Text(
+                                      context.t.simQueroSair,
                                       style: TextStyle(
                                         color: Colors.redAccent,
                                         fontWeight: FontWeight.bold,
@@ -359,7 +538,7 @@ class _PerfilPageState extends State<PerfilPage> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text(
-                                "Sair",
+                                context.t.sair,
                                 style: GoogleFonts.poppins(
                                   fontSize: 20,
                                   fontWeight: FontWeight.bold,
@@ -371,6 +550,19 @@ class _PerfilPageState extends State<PerfilPage> {
                       ),
                     ),
                   ),
+                  const SizedBox(height: 16),
+                  Center(
+                    child: TextButton.icon(
+                      onPressed: _excluirConta,
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.redAccent,
+                        minimumSize: const Size(48, 48),
+                      ),
+                      icon: const Icon(Icons.delete_forever_rounded),
+                      label: Text(context.t.excluirConta),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
                 ],
               ),
             ),
@@ -378,6 +570,68 @@ class _PerfilPageState extends State<PerfilPage> {
         ),
       ),
     );
+  }
+
+  /// Exclusão definitiva: pede para digitar uma palavra, para não ser sem querer.
+  Future<void> _excluirConta() async {
+    final t = context.t;
+    final controller = TextEditingController();
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setStateDialog) {
+          final ok =
+              controller.text.trim().toUpperCase() == t.palavraConfirmacao;
+          return AlertDialog(
+            title: Text(t.excluirConta),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(t.excluirContaTexto),
+                const SizedBox(height: 16),
+                Text(t.excluirContaDigite(t.palavraConfirmacao)),
+                TextField(
+                  controller: controller,
+                  autofocus: true,
+                  textCapitalization: TextCapitalization.characters,
+                  onChanged: (_) => setStateDialog(() {}),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text(t.cancelar),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: Colors.redAccent,
+                ),
+                onPressed: ok ? () => Navigator.pop(dialogContext, true) : null,
+                child: Text(t.excluirDefinitivamente),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    controller.dispose();
+    if (confirmado != true || !mounted) return;
+
+    final token = AuthProvider().token;
+    final excluida = token != null && await ApiService.excluirConta(token);
+    if (!mounted) return;
+    if (excluida) {
+      await SessaoService.sair(aviso: t.contaExcluida, avisoDeErro: false);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(t.erroExcluirConta),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    }
   }
 
   Widget _itemCard({
@@ -392,7 +646,7 @@ class _PerfilPageState extends State<PerfilPage> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.corSuperficie,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: const Color(0xFFE8F0FE), width: 1.5),
         boxShadow: [
@@ -424,7 +678,7 @@ class _PerfilPageState extends State<PerfilPage> {
                   style: GoogleFonts.poppins(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
-                    color: const Color(0xFF1A1A2E),
+                    color: context.corTextoForte,
                   ),
                 ),
                 if (valor != null)

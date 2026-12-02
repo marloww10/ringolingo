@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:ringolingo/theme/cores.dart';
+import 'package:ringolingo/l10n/l10n.dart';
 
 class QuemSomosPage extends StatelessWidget {
   const QuemSomosPage({super.key});
@@ -7,11 +9,11 @@ class QuemSomosPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF7FAFF),
+      backgroundColor: context.corFundo,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF4DA3FF),
+        backgroundColor: Cores.azul,
         foregroundColor: Colors.white,
-        title: const Text("Quem somos", style: TextStyle(color: Colors.white)),
+        title: Text(context.t.quemSomos, style: TextStyle(color: Colors.white)),
         elevation: 0,
       ),
       body: SingleChildScrollView(
@@ -21,7 +23,7 @@ class QuemSomosPage extends StatelessWidget {
             Container(
               width: double.infinity,
               decoration: const BoxDecoration(
-                color: Color(0xFF4DA3FF),
+                color: Cores.azul,
                 borderRadius: BorderRadius.only(
                   bottomLeft: Radius.circular(40),
                   bottomRight: Radius.circular(40),
@@ -32,7 +34,7 @@ class QuemSomosPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    "Seu parceiro de\nconversação em inglês.",
+                    context.t.quemSomosSlogan,
                     style: GoogleFonts.poppins(
                       fontSize: 26,
                       fontWeight: FontWeight.bold,
@@ -42,7 +44,7 @@ class QuemSomosPage extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    "Construído por quem já ficou travado no intermediário, e não queria mais depender de aulas caras ou parceiros difíceis de encontrar.",
+                    context.t.quemSomosIntro,
                     style: GoogleFonts.poppins(
                       fontSize: 14,
                       color: Colors.white.withOpacity(0.85),
@@ -58,11 +60,11 @@ class QuemSomosPage extends StatelessWidget {
             _secao(
               context,
               icone: Icons.lightbulb_outline_rounded,
-              cor: const Color(0xFF4DA3FF),
-              corFundo: const Color(0xFFEEF4FF),
-              titulo: "Como tudo começou",
+              cor: Cores.azul,
+              corFundo: context.corBolha,
+              titulo: context.t.comoComecouTitulo,
               texto:
-                  "Somos um grupo de estudantes do ensino médio técnico em Desenvolvimento de Sistemas da rede FIRJAN SENAI SESI de Petrópolis, mais especificamente a lendária Turma 3º Info A.\n\nO RingoLingo nasceu oficialmente como projeto do Projeto Integrador. Mas, cá entre nós, a ideia já estava borbulhando muito antes disso. Quando surgiu a oportunidade, a resposta foi na hora: \"é agora ou nunca\", e aqui estamos.\n\nNão somos uma big tech, não temos escritório com puffs coloridos nem café grátis. Somos um grupo de adolescentes que achou que dar uma aula de inglês pra uma IA e deixar ela conversar com as pessoas era boa demais pra ficar só no papel.\n\nDesenvolvido por Marlon Franco, Caio Alonso, Otavio Augusto e Pedro Ryan.",
+                  context.t.comoComecouTexto,
             ),
 
             _divider(),
@@ -72,9 +74,9 @@ class QuemSomosPage extends StatelessWidget {
               icone: Icons.flag_rounded,
               cor: const Color(0xFF34C759),
               corFundo: const Color(0xFFEAF7EE),
-              titulo: "Nossa missão",
+              titulo: context.t.nossaMissaoTitulo,
               texto:
-                  "Dar a cada brasileiro que já tem uma base no inglês a oportunidade de praticar conversação real, com confiança, sem vergonha e sem gastar R\$ 100 por hora de aula.\n\nAcreditamos que fluência não é talento. É prática consistente. E é exatamente isso que o RingoLingo oferece.",
+                  context.t.nossaMissaoTexto,
             ),
 
             _divider(),
@@ -85,40 +87,44 @@ class QuemSomosPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    "O que nos diferencia",
+                    context.t.diferenciaTitulo,
                     style: GoogleFonts.poppins(
                       fontSize: 17,
                       fontWeight: FontWeight.bold,
-                      color: const Color(0xFF1A1A2E),
+                      color: context.corTextoForte,
                     ),
                   ),
                   const SizedBox(height: 16),
                   _diferencialCard(
+                    context,
                     icone: Icons.chat_bubble_outline_rounded,
-                    titulo: "Conversação real",
+                    titulo: context.t.difConversaTitulo,
                     descricao:
-                        "Não são exercícios de múltipla escolha. São conversas de verdade com personagens diferentes, cada um com seu contexto, vocabulário e personalidade.",
+                        context.t.difConversaTexto,
                   ),
                   const SizedBox(height: 12),
                   _diferencialCard(
+                    context,
                     icone: Icons.sentiment_satisfied_alt_rounded,
-                    titulo: "Sem julgamentos",
+                    titulo: context.t.difJulgamentoTitulo,
                     descricao:
-                        "O Ringo nunca ri dos seus erros. Ele corrige, explica e encoraja, porque errar faz parte de aprender.",
+                        context.t.difJulgamentoTexto,
                   ),
                   const SizedBox(height: 12),
                   _diferencialCard(
+                    context,
                     icone: Icons.access_time_rounded,
-                    titulo: "Disponível 24h",
+                    titulo: context.t.difDisponivelTitulo,
                     descricao:
-                        "Não precisa agendar, não precisa esperar. Quando você tiver 5 minutos, o Ringo está pronto para conversar.",
+                        context.t.difDisponivelTexto,
                   ),
                   const SizedBox(height: 12),
                   _diferencialCard(
+                    context,
                     icone: Icons.trending_up_rounded,
-                    titulo: "Progressão visível",
+                    titulo: context.t.difProgressoTitulo,
                     descricao:
-                        "XP, níveis e Ringos desbloqueados mostram que você está evoluindo, porque motivação precisa de evidência.",
+                        context.t.difProgressoTexto,
                   ),
                 ],
               ),
@@ -132,7 +138,7 @@ class QuemSomosPage extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.corSuperficie,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                     color: const Color(0xFFE8F0FE),
@@ -152,12 +158,12 @@ class QuemSomosPage extends StatelessWidget {
                       width: 42,
                       height: 42,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEEF4FF),
+                        color: context.corBolha,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: const Icon(
                         Icons.info_outline_rounded,
-                        color: Color(0xFF4DA3FF),
+                        color: Cores.azul,
                         size: 22,
                       ),
                     ),
@@ -170,11 +176,11 @@ class QuemSomosPage extends StatelessWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
-                            color: const Color(0xFF1A1A2E),
+                            color: context.corTextoForte,
                           ),
                         ),
                         Text(
-                          "Versão 1.0.0",
+                          context.t.versao('1.0.0'),
                           style: GoogleFonts.poppins(
                             fontSize: 12,
                             color: Colors.grey.shade500,
@@ -224,7 +230,7 @@ class QuemSomosPage extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 17,
                   fontWeight: FontWeight.bold,
-                  color: const Color(0xFF1A1A2E),
+                  color: context.corTextoForte,
                 ),
               ),
             ],
@@ -243,7 +249,8 @@ class QuemSomosPage extends StatelessWidget {
     );
   }
 
-  Widget _diferencialCard({
+  Widget _diferencialCard(
+    BuildContext context, {
     required IconData icone,
     required String titulo,
     required String descricao,
@@ -251,7 +258,7 @@ class QuemSomosPage extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.corSuperficie,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: const Color(0xFFE8F0FE), width: 1.5),
         boxShadow: [
@@ -269,10 +276,10 @@ class QuemSomosPage extends StatelessWidget {
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: const Color(0xFFEEF4FF),
+              color: context.corBolha,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icone, color: const Color(0xFF4DA3FF), size: 20),
+            child: Icon(icone, color: Cores.azul, size: 20),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -284,7 +291,7 @@ class QuemSomosPage extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: const Color(0xFF1A1A2E),
+                    color: context.corTextoForte,
                   ),
                 ),
                 const SizedBox(height: 4),
