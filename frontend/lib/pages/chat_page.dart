@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ringolingo/widgets/botao_ringo.dart';
 import 'package:lottie/lottie.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart';
@@ -1985,7 +1986,7 @@ class _BotaoIcone extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return ToqueComEscala(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),

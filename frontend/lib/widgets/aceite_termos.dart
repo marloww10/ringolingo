@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:ringolingo/l10n/l10n.dart';
 import 'package:ringolingo/services/api_service.dart';
+import 'package:ringolingo/services/vibracao.dart';
 import 'package:ringolingo/theme/cores.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -33,7 +34,10 @@ class AceiteTermos extends StatelessWidget {
     Widget caixa(bool valor, ValueChanged<bool> aoMudar, String texto) =>
         CheckboxListTile(
           value: valor,
-          onChanged: (v) => aoMudar(v ?? false),
+          onChanged: (v) {
+        Vibracao.selecao();
+        aoMudar(v ?? false);
+      },
           title: Text(
             texto,
             style: TextStyle(fontSize: 14, color: context.corTexto),

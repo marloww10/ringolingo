@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ringolingo/widgets/botao_ringo.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:ringolingo/l10n/l10n.dart';
 import 'package:ringolingo/pages/main_page.dart';
@@ -136,31 +137,18 @@ class _LanguageSelectionPageState extends State<LanguageSelectionPage> {
               child: SizedBox(
                 width: double.infinity,
                 height: 54,
-                child: ElevatedButton(
-                  onPressed: _salvando ? null : _salvar,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Cores.azul,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                child: BotaoRingo(
+                  onTap: _salvar,
+                  carregando: _salvando,
+                  altura: 54,
+                  child: Text(
+                    widget.primeiraVez ? t.comecarAAprender : t.salvar,
+                    style: GoogleFonts.poppins(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
                     ),
                   ),
-                  child: _salvando
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Text(
-                          widget.primeiraVez ? t.comecarAAprender : t.salvar,
-                          style: GoogleFonts.poppins(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
                 ),
               ),
             ),
@@ -204,7 +192,7 @@ class _LanguageSelectionPageState extends State<LanguageSelectionPage> {
       padding: const EdgeInsets.only(bottom: 10),
       child: Opacity(
         opacity: habilitado ? 1 : 0.4,
-        child: GestureDetector(
+        child: ToqueComEscala(
           onTap: habilitado ? onTap : null,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),

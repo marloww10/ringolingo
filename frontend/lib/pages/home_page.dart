@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:ringolingo/widgets/botao_ringo.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:ringolingo/models/cena_model.dart';
 import 'package:ringolingo/models/missao_model.dart';
@@ -258,7 +259,7 @@ class _HomePageState extends State<HomePage> {
 
     return Semantics(
       button: true,
-      child: GestureDetector(
+      child: ToqueComEscala(
         onTap: () => _abrirCena(cena),
         child: Container(
           width: 210,
@@ -941,7 +942,7 @@ class _HomePageState extends State<HomePage> {
                               orElse: () => _ringos.first,
                             );
 
-                            return GestureDetector(
+                            return ToqueComEscala(
                               onTap: () {
                                 Navigator.push(
                                   context,
@@ -1100,7 +1101,7 @@ class _HomePageState extends State<HomePage> {
                                   label: context.t.semanticaConversarCom(
                                     context.t.nomeRingo(ringo.nome),
                                   ),
-                                  child: GestureDetector(
+                                  child: ToqueComEscala(
                                     onTap: desbloqueado
                                         ? () {
                                             Navigator.push(

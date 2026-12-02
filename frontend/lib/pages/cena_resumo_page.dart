@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ringolingo/widgets/botao_ringo.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lottie/lottie.dart';
 import 'package:ringolingo/l10n/l10n.dart';
@@ -157,31 +158,34 @@ class CenaResumoPage extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.pop(context, repetir),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(50),
-                        foregroundColor: Cores.azul,
-                        side: const BorderSide(color: Cores.azul),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                    child: BotaoRingo.contorno(
+                      onTap: () => Navigator.pop(context, repetir),
+                      altura: 54,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Text(
+                        t.repetirCena,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Cores.azul,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                      child: Text(t.repetirCena),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: FilledButton(
-                      onPressed: () => Navigator.pop(context, voltar),
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(50),
-                        backgroundColor: Cores.azul,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                    child: BotaoRingo(
+                      onTap: () => Navigator.pop(context, voltar),
+                      altura: 54,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Text(
+                        t.voltar,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                      child: Text(t.voltar),
                     ),
                   ),
                 ],
