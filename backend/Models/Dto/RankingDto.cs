@@ -14,5 +14,7 @@ namespace Ringolingo.Models.Dto
     {
         public List<RankingItemDto> Top3 { get; set; } = new();
         public RankingItemDto? UsuarioAtual { get; set; }
+        /// <summary>Ranking completo (só no ranking entre amigos).</summary>
+        public List<RankingItemDto> Lista { get; set; } = new();
     }
 }

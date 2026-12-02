@@ -1,5 +1,5 @@
-﻿using Ringolingo.Service;
-using Microsoft.EntityFrameworkCore;
+using Ringolingo.Service;
+﻿using Microsoft.EntityFrameworkCore;
 using Ringolingo.Models;
 
 namespace Ringolingo.Data
@@ -21,6 +21,8 @@ namespace Ringolingo.Data
 
         public DbSet<Missao> missaos {get; set;}
         public DbSet<MissaoUsuario> missaoUsuarios {get; set;}
+        public DbSet<Denuncia> Denuncias { get; set; }
+        public DbSet<Amizade> Amizades { get; set; }
 
 
 
@@ -28,9 +30,18 @@ namespace Ringolingo.Data
         {
             base.OnModelCreating(modelBuilder);
 
-            // Um e-mail = uma conta (o e-mail é sempre salvo em minúsculas).
-            // Ver também Program.cs, que cria o índice num banco que já existia.
+            // Garantias no próprio banco (ver também Program.cs, que cria estes
+            // índices num banco que já existia):
+            // - um e-mail = uma conta (o e-mail é sempre salvo em minúsculas);
             modelBuilder.Entity<Usuario>().HasIndex(u => u.Email).IsUnique().HasDatabaseName(Seguranca.IndiceEmail);
+            modelBuilder.Entity<Usuario>().HasIndex(u => u.CodigoAmigo).IsUnique().HasDatabaseName(Seguranca.IndiceCodigoAmigo);
+            // - XP de missão e de conquista nunca em dobro, mesmo com duas mensagens ao mesmo tempo;
+            modelBuilder.Entity<MissaoUsuario>().HasIndex(m => new { m.UsuarioId, m.MissaoId, m.Data }).IsUnique().HasDatabaseName(Seguranca.IndiceMissaoDoDia);
+            modelBuilder.Entity<ConquistaUsuario>().HasIndex(c => new { c.UsuarioId, c.ConquistaId }).IsUnique().HasDatabaseName(Seguranca.IndiceConquista);
+            // - uma amizade por par;
+            modelBuilder.Entity<Amizade>().HasIndex(a => new { a.UsuarioId, a.AmigoId }).IsUnique().HasDatabaseName(Seguranca.IndiceAmizade);
+            // - histórico rápido (cada conversa busca as mensagens pela sessão).
+            modelBuilder.Entity<Mensagem>().HasIndex(m => m.SessaoId).HasDatabaseName(Seguranca.IndiceMensagensSessao);
 
             modelBuilder.Entity<Persona>().HasData(
 
@@ -308,45 +319,9 @@ CONVERSATION RULES:
 
                 );
 
-                modelBuilder.Entity<Conquista>().HasData(
-                    new Conquista { Id = 1, Titulo = "Mensageiro",   Descricao = "Envie 100 mensagens para suas personas",   xpGanhado = 100 },
-                    new Conquista { Id = 2, Titulo = "Acumulador",   Descricao = "Acumule 5.000 XP no total",               xpGanhado = 300 },
-                    new Conquista { Id = 3, Titulo = "Veterano",     Descricao = "Use o app por 30 dias consecutivos",       xpGanhado = 500 },
-                    new Conquista { Id = 4, Titulo = "Evoluído",     Descricao = "Chegue ao nível 20",                      xpGanhado = 400 },
-                    new Conquista { Id = 5, Titulo = "Colecionador", Descricao = "Converse com 5 personas diferentes",      xpGanhado = 250 }
-                );
-
-
-
-                modelBuilder.Entity<Missao>().HasData(
-                    new Missao
-                    {
-                        Id =1,
-                        Nome = "Conversador",
-                        Descricao = "Envie 5 mensagens para qualquer ringo",
-                        QuantidadeNecessaria = 5,
-                        Emoji = "💬",
-                        XpRecompensa = 30
-                    },
-                    new Missao
-                    {
-                        Id =2,
-                        Nome = "Tagarela",
-                        Descricao = "Envie 10 mensagens para qualquer ringo",
-                        QuantidadeNecessaria = 10,
-                        Emoji = "🗣️",
-                        XpRecompensa = 50
-                    },
-                    new Missao
-                    {
-                        Id =3,
-                        Nome = "Explorador",
-                        Descricao = "Converse com pelo menos 2 Ringos diferentes",
-                        Emoji = "🌍",
-                        QuantidadeNecessaria = 2,
-                        XpRecompensa = 25
-                    }
-                );
+                // Missões e conquistas ficam em Service/Catalogo.cs.
+                modelBuilder.Entity<Conquista>().HasData(Catalogo.Conquistas());
+                modelBuilder.Entity<Missao>().HasData(Catalogo.Missoes());
         }
 
     }

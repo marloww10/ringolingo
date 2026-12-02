@@ -77,6 +77,25 @@ namespace Ringolingo
                             Window = TimeSpan.FromMinutes(1),
                             QueueLimit = 0,
                         }));
+                // Denúncias e amigos: ações raras, limite baixo contra spam.
+                options.AddPolicy("denuncia", http =>
+                    RateLimitPartition.GetFixedWindowLimiter(
+                        http.User.FindFirst("UserId")?.Value ?? http.Connection.RemoteIpAddress?.ToString() ?? "anonimo",
+                        _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = 10,
+                            Window = TimeSpan.FromHours(1),
+                            QueueLimit = 0,
+                        }));
+                options.AddPolicy("amigos", http =>
+                    RateLimitPartition.GetFixedWindowLimiter(
+                        http.User.FindFirst("UserId")?.Value ?? http.Connection.RemoteIpAddress?.ToString() ?? "anonimo",
+                        _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = 20,
+                            Window = TimeSpan.FromHours(1),
+                            QueueLimit = 0,
+                        }));
                 // Teto geral por usuário (ou IP) para qualquer rota.
                 options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(http =>
                     RateLimitPartition.GetFixedWindowLimiter(
@@ -84,6 +103,18 @@ namespace Ringolingo
                         _ => new FixedWindowRateLimiterOptions
                         {
                             PermitLimit = 300,
+                            Window = TimeSpan.FromMinutes(1),
+                            QueueLimit = 0,
+                        }));
+                // Tocar em palavras para traduzir: mais folga que o chat.
+                options.AddPolicy("traducao", http =>
+                    RateLimitPartition.GetFixedWindowLimiter(
+                        http.User.FindFirst("UserId")?.Value
+                            ?? http.Connection.RemoteIpAddress?.ToString()
+                            ?? "anonimo",
+                        _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = 40,
                             Window = TimeSpan.FromMinutes(1),
                             QueueLimit = 0,
                         }));
@@ -181,6 +212,47 @@ namespace Ringolingo
                 // colunas novas precisam ser criadas aqui (de forma idempotente).
                 db.Database.ExecuteSqlRaw(
                     @"ALTER TABLE ""Mensagens"" ADD COLUMN IF NOT EXISTS ""EhIa"" boolean NULL;");
+
+                // Idiomas (aprender inglês/espanhol/francês; app em pt/es/fr).
+                db.Database.ExecuteSqlRaw(
+                    @"ALTER TABLE ""Usuarios"" ADD COLUMN IF NOT EXISTS ""IdiomaAprendizado"" text NOT NULL DEFAULT 'en';");
+                db.Database.ExecuteSqlRaw(
+                    @"ALTER TABLE ""Usuarios"" ADD COLUMN IF NOT EXISTS ""IdiomaNativo"" text NOT NULL DEFAULT 'pt';");
+                db.Database.ExecuteSqlRaw(
+                    @"ALTER TABLE ""Sessaos"" ADD COLUMN IF NOT EXISTS ""Idioma"" text NOT NULL DEFAULT 'en';");
+
+                // Cenas: cada tentativa é uma sessão marcada com a cena e os passos feitos.
+                db.Database.ExecuteSqlRaw(
+                    @"ALTER TABLE ""Sessaos"" ADD COLUMN IF NOT EXISTS ""CenaId"" text NULL;");
+                db.Database.ExecuteSqlRaw(
+                    @"ALTER TABLE ""Sessaos"" ADD COLUMN IF NOT EXISTS ""PassosFeitos"" text NOT NULL DEFAULT '';");
+                db.Database.ExecuteSqlRaw(
+                    @"ALTER TABLE ""Sessaos"" ADD COLUMN IF NOT EXISTS ""CenaConcluida"" boolean NOT NULL DEFAULT false;");
+
+                // Tabelas novas (denúncias e amizades) num banco que já existia.
+                db.Database.ExecuteSqlRaw(
+                    @"CREATE TABLE IF NOT EXISTS ""Denuncias"" (
+                        ""Id"" serial PRIMARY KEY,
+                        ""UsuarioId"" integer NOT NULL,
+                        ""PersonaNome"" text NOT NULL,
+                        ""Conteudo"" text NOT NULL,
+                        ""Motivo"" text NOT NULL,
+                        ""CriadaEm"" timestamp without time zone NOT NULL);");
+                db.Database.ExecuteSqlRaw(
+                    @"CREATE TABLE IF NOT EXISTS ""Amizades"" (
+                        ""Id"" serial PRIMARY KEY,
+                        ""UsuarioId"" integer NOT NULL,
+                        ""AmigoId"" integer NOT NULL,
+                        ""CriadaEm"" timestamp without time zone NOT NULL);");
+
+                // Missões e conquistas novas num banco que já existia.
+                foreach (var m in Catalogo.Missoes())
+                    if (!db.missaos.Any(x => x.Id == m.Id)) db.missaos.Add(m);
+                foreach (var c in Catalogo.Conquistas())
+                    if (!db.Conquistas.Any(x => x.Id == c.Id)) db.Conquistas.Add(c);
+                db.SaveChanges();
+                // Os ícones agora são do app; tira os emojis antigos do banco.
+                db.Database.ExecuteSqlRaw(@"UPDATE ""missaos"" SET ""Emoji"" = '' WHERE ""Emoji"" <> '';");
 
                 // Índices de segurança e dados que os impediriam (banco já existente).
                 foreach (var sql in Seguranca.AjustesDoBanco)

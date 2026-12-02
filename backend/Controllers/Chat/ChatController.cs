@@ -22,6 +22,18 @@ namespace Ringolingo.Controllers
 
         private readonly IConquistaService _conquistaService;
 
+        /// <summary>Idiomas do usuário (aprendizado, nativo). Cada idioma tem a
+        /// sua própria conversa com cada Ringo.</summary>
+        private async Task<(string Aprendizado, string Nativo)> IdiomasDoUsuario(int usuarioId)
+        {
+            var idiomas = await _context.Usuarios
+                .Where(u => u.Id == usuarioId)
+                .Select(u => new { u.IdiomaAprendizado, u.IdiomaNativo })
+                .FirstOrDefaultAsync();
+            return (idiomas?.IdiomaAprendizado ?? Idiomas.PadraoAprendizado,
+                    idiomas?.IdiomaNativo ?? Idiomas.PadraoNativo);
+        }
+
         public ChatController(AppDbContext context, IApiService apiService, IXpService xpService, IMissaoService missaoService, IConquistaService conquistaService)
         {
             _context = context;
@@ -50,18 +62,19 @@ namespace Ringolingo.Controllers
                 Persona persona = await _context.Personas.FirstOrDefaultAsync(x => x.Nome == chatDto.NomePersona);
                 if (persona == null) return NotFound(new { mensagem = "Persona não encontrada" });
 
-                // Nível e nome ajustam a conversa ao aluno.
+                // Nível, nome e idiomas ajustam a conversa ao aluno.
                 var aluno = await _context.Usuarios
                     .Where(u => u.Id == usuarioId)
-                    .Select(u => new { u.Nome, u.Nivel })
+                    .Select(u => new { u.Nome, u.Nivel, u.IdiomaAprendizado, u.IdiomaNativo })
                     .FirstOrDefaultAsync();
+                var idioma = aluno?.IdiomaAprendizado ?? Idiomas.PadraoAprendizado;
 
                 // Ringo bloqueado não conversa (antes só o app impedia).
                 if ((aluno?.Nivel ?? 1) < persona.NivelNecessario)
                     return StatusCode(403, new { mensagem = "Esse Ringo ainda está bloqueado." });
 
                 var sessao = await _context.Sessaos
-                    .FirstOrDefaultAsync(s => s.UsuarioId == usuarioId && s.PersonaId == persona.Id);
+                    .FirstOrDefaultAsync(s => s.UsuarioId == usuarioId && s.PersonaId == persona.Id && s.Idioma == idioma && s.CenaId == null);
 
                 if (sessao == null)
                 {
@@ -69,7 +82,8 @@ namespace Ringolingo.Controllers
                     {
                         UsuarioId = usuarioId,
                         PersonaId = persona.Id,
-                        IniciadaEm = Horario.Agora
+                        IniciadaEm = Horario.Agora,
+                        Idioma = idioma
                     };
                     _context.Sessaos.Add(sessao);
                     await _context.SaveChangesAsync();
@@ -97,7 +111,7 @@ namespace Ringolingo.Controllers
                 // mensagem como "não enviada" e o usuário pode reenviar sem
                 // duplicar a mensagem no histórico.
                 var (resultado, erro) = await ChamarIa(persona, historico, conteudo, aluno?.Nivel ?? 1, aluno?.Nome,
-                    Idiomas.PadraoAprendizado, Idiomas.PadraoNativo, null);
+                    idioma, aluno?.IdiomaNativo ?? Idiomas.PadraoNativo, null);
                 if (erro != null) return erro;
                 var respostaIa = resultado!.Texto;
 
@@ -160,20 +174,213 @@ namespace Ringolingo.Controllers
                             && h.Data >= hoje
                             && h.Data < amanha);
 
-            if (primeiraInteracaoHoje)
-                await _xpService.GanharXpPorPrimeiraInteracaoAsync(usuarioId);
+            try
+            {
+                if (primeiraInteracaoHoje)
+                    await _xpService.GanharXpPorPrimeiraInteracaoAsync(usuarioId);
 
-            await _xpService.GanharXpPorMensagemAsync(usuarioId, personaId);
+                await _xpService.GanharXpPorMensagemAsync(usuarioId, personaId);
+                await _missaoService.AtualizarMissoesDoDia(usuarioId);
+                await _conquistaService.VerificarTodas(usuarioId);
+            }
+            catch (DbUpdateException ex)
+            {
+                // Duas mensagens ao mesmo tempo tentaram dar a mesma missão/conquista:
+                // o índice único barrou a segunda. A mensagem já foi salva; segue.
+                Console.WriteLine("[aviso] XP repetido barrado pelo banco: " + ex.InnerException?.Message);
+                _context.ChangeTracker.Clear();
+            }
+        }
 
-            await _missaoService.Conversador(usuarioId);
-            await _missaoService.Tagarela(usuarioId);
-            await _missaoService.Explorador(usuarioId);
+        /// <summary>Correções de uma conversa: frase do aluno + forma correta.</summary>
+        private async Task<List<(Mensagem Resposta, string Original, string Correcao, Dictionary<string, string> Secoes)>> CorrecoesDe(
+            IQueryable<Mensagem> respostasDaIa)
+        {
+            var respostas = await respostasDaIa
+                .Where(m => m.EhIa == true && m.Conteudo.Contains("\nCorrection:\n"))
+                .ToListAsync();
 
-            await _conquistaService.Mensageiro(usuarioId);
-            await _conquistaService.Veterano(usuarioId);
-            await _conquistaService.Acumulador(usuarioId);
-            await _conquistaService.Evoluido(usuarioId);
-            await _conquistaService.Colecionador(usuarioId);
+            var lista = new List<(Mensagem, string, string, Dictionary<string, string>)>();
+            foreach (var resposta in respostas)
+            {
+                var secoes = FormatoResposta.Secoes(resposta.Conteudo);
+                if (!secoes.TryGetValue("correction", out var correcao) || correcao.Length == 0) continue;
+
+                // A mensagem do usuário é salva junto, logo antes da resposta.
+                var original = await _context.Mensagens
+                    .Where(m => m.SessaoId == resposta.SessaoId && m.EhIa != true && m.Id < resposta.Id)
+                    .OrderByDescending(m => m.Id)
+                    .Select(m => m.Conteudo)
+                    .FirstOrDefaultAsync();
+                lista.Add((resposta, original ?? "", correcao, secoes));
+            }
+            return lista;
+        }
+
+        /// <summary>Última mensagem de cada conversa (prévia nos cards da home).</summary>
+        [Authorize]
+        [HttpGet("Ultimas")]
+        public async Task<IActionResult> UltimasMensagens()
+        {
+            var usuarioIdClaim = User.FindFirst("UserId");
+            if (usuarioIdClaim == null) return Unauthorized();
+            var usuarioId = int.Parse(usuarioIdClaim.Value);
+
+            var nomes = await _context.Personas
+                .Select(p => new { p.Id, p.Nome })
+                .ToDictionaryAsync(p => p.Id, p => p.Nome);
+            var (idioma, _) = await IdiomasDoUsuario(usuarioId);
+            var sessoes = await _context.Sessaos
+                .Where(s => s.UsuarioId == usuarioId && s.Idioma == idioma && s.CenaId == null)
+                .Select(s => new { s.Id, s.PersonaId })
+                .ToListAsync();
+
+            var resultado = new List<object>();
+            foreach (var sessao in sessoes) // no máximo uma por Ringo
+            {
+                var ultima = await _context.Mensagens
+                    .Where(m => m.SessaoId == sessao.Id)
+                    .OrderByDescending(m => m.EnviadaEm)
+                    .Select(m => new { m.Conteudo, m.EhIa, m.EnviadaEm })
+                    .FirstOrDefaultAsync();
+                if (ultima == null || !nomes.TryGetValue(sessao.PersonaId, out var nome)) continue;
+
+                resultado.Add(new
+                {
+                    nomePersona = nome,
+                    conteudo = ultima.Conteudo,
+                    ehIa = ultima.EhIa == true,
+                    enviadaEm = ultima.EnviadaEm,
+                });
+            }
+            return Ok(resultado);
+        }
+
+        /// <summary>
+        /// "Minhas correções": cada frase que o Ringo corrigiu, com o que o
+        /// usuário tinha escrito. (Reiniciar uma conversa apaga as dela.)
+        /// </summary>
+        [Authorize]
+        [HttpGet("Correcoes")]
+        public async Task<IActionResult> Correcoes(int page = 1, int pageSize = 30)
+        {
+            var usuarioIdClaim = User.FindFirst("UserId");
+            if (usuarioIdClaim == null) return Unauthorized();
+            var usuarioId = int.Parse(usuarioIdClaim.Value);
+            page = Math.Max(1, page);
+            pageSize = Math.Clamp(pageSize, 1, 100);
+
+            var nomes = await _context.Personas
+                .Select(p => new { p.Id, p.Nome })
+                .ToDictionaryAsync(p => p.Id, p => p.Nome);
+            var (idioma, _) = await IdiomasDoUsuario(usuarioId);
+            var sessoes = await _context.Sessaos
+                .Where(s => s.UsuarioId == usuarioId && s.Idioma == idioma)
+                .Select(s => s.Id)
+                .ToListAsync();
+
+            var pagina = _context.Mensagens
+                .Where(m => sessoes.Contains(m.SessaoId)
+                         && m.EhIa == true
+                         && m.Conteudo.Contains("\nCorrection:\n"))
+                .OrderByDescending(m => m.EnviadaEm)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize);
+
+            var resultado = (await CorrecoesDe(pagina))
+                .OrderByDescending(c => c.Resposta.EnviadaEm)
+                .Select(c => (object)new
+                {
+                    id = c.Resposta.Id,
+                    original = c.Original,
+                    correcao = c.Correcao,
+                    dicaPortugues = c.Secoes.GetValueOrDefault("tipPortuguese", ""),
+                    dicaIngles = c.Secoes.GetValueOrDefault("tipEnglish", ""),
+                    nomePersona = nomes.GetValueOrDefault(c.Resposta.PersonaId, ""),
+                    data = c.Resposta.EnviadaEm,
+                })
+                .ToList();
+            return Ok(resultado);
+        }
+
+        private Task<bool> CenaFeitaHoje(int usuarioId, Cena cena)
+        {
+            var hoje = Horario.Hoje;
+            var amanha = hoje.AddDays(1);
+            var motivo = Cenas.MotivoXp(cena);
+            return _context.HistoricoXps.AnyAsync(h => h.UsuarioId == usuarioId
+                && h.Motivo == motivo && h.Data >= hoje && h.Data < amanha);
+        }
+
+        private static readonly HashSet<string> MotivosDenuncia =
+            new() { "inapropriado", "ofensivo", "perigoso", "dados_pessoais", "outro" };
+
+        /// <summary>Denuncia uma resposta do Ringo (fica salva para a equipe revisar).</summary>
+        [Authorize]
+        [HttpPost("Denunciar")]
+        [EnableRateLimiting("denuncia")]
+        public async Task<IActionResult> Denunciar([FromBody] DenunciaDto dto)
+        {
+            var usuarioIdClaim = User.FindFirst("UserId");
+            if (usuarioIdClaim == null) return Unauthorized();
+
+            var conteudo = dto.Conteudo?.Trim() ?? "";
+            var motivo = dto.Motivo?.Trim() ?? "";
+            if (conteudo.Length == 0 || conteudo.Length > 5000 || !MotivosDenuncia.Contains(motivo))
+                return BadRequest(new { mensagem = "Denúncia inválida." });
+
+            _context.Denuncias.Add(new Denuncia
+            {
+                UsuarioId = int.Parse(usuarioIdClaim.Value),
+                PersonaNome = dto.NomePersona?.Trim() ?? "",
+                Conteudo = conteudo,
+                Motivo = motivo,
+                CriadaEm = Horario.Agora,
+            });
+            await _context.SaveChangesAsync();
+            Console.WriteLine($"[aviso] DENÚNCIA ({motivo}) de uma resposta do {dto.NomePersona}");
+            return Ok(new { ok = true });
+        }
+
+        /// <summary>Tradução de uma palavra tocada numa resposta do Ringo.</summary>
+        [Authorize]
+        [HttpPost("Traduzir")]
+        [EnableRateLimiting("traducao")]
+        public async Task<IActionResult> Traduzir([FromBody] TraduzirDto dto)
+        {
+            var palavra = dto.Palavra?.Trim() ?? "";
+            var frase = dto.Frase?.Trim() ?? "";
+            if (palavra.Length == 0 || palavra.Length > 60 || frase.Length > 1000)
+                return BadRequest(new { mensagem = "Palavra inválida." });
+
+            var usuarioIdClaim = User.FindFirst("UserId");
+            if (usuarioIdClaim == null) return Unauthorized();
+            var (aprendizado, nativo) = await IdiomasDoUsuario(int.Parse(usuarioIdClaim.Value));
+
+            try
+            {
+                var traducao = await _IaService.TraduzirPalavra(
+                    palavra, frase.Length > 0 ? frase : palavra, aprendizado, nativo);
+
+                // Conta para o resumo semanal ("palavras consultadas"), sem XP.
+                _context.HistoricoXps.Add(new HistoricoXp
+                {
+                    UsuarioId = int.Parse(usuarioIdClaim.Value),
+                    Quantidade = 0,
+                    Motivo = "Palavra consultada",
+                    Data = Horario.Agora,
+                });
+                await _context.SaveChangesAsync();
+                var usuarioId = int.Parse(usuarioIdClaim.Value);
+                await _missaoService.AtualizarMissoesDoDia(usuarioId);
+                await _conquistaService.VerificarTodas(usuarioId);
+                return Ok(new { palavra, traducao = traducao.Traducao, explicacao = traducao.Explicacao });
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("[erro] ERRO NA TRADUÇÃO: " + ex.Message);
+                return StatusCode(503, new { mensagem = "Não foi possível traduzir agora." });
+            }
         }
 
         [Authorize]
@@ -195,8 +402,9 @@ namespace Ringolingo.Controllers
                 return NotFound("Persona não encontrada");
             }
 
+            var (idioma, _) = await IdiomasDoUsuario(usuarioId);
             var sessao = await _context.Sessaos
-                .FirstOrDefaultAsync(s => s.UsuarioId == usuarioId && s.PersonaId == persona.Id);
+                .FirstOrDefaultAsync(s => s.UsuarioId == usuarioId && s.PersonaId == persona.Id && s.Idioma == idioma && s.CenaId == null);
 
             if (sessao == null)
                 return Ok(new List<Mensagem>());
@@ -225,8 +433,9 @@ namespace Ringolingo.Controllers
             var persona = await _context.Personas.FirstOrDefaultAsync(x => x.Nome == nomePersona);
             if (persona == null) return NotFound("Persona não encontrada");
 
+            var (idioma, _) = await IdiomasDoUsuario(usuarioId);
             var sessao = await _context.Sessaos
-                .FirstOrDefaultAsync(s => s.UsuarioId == usuarioId && s.PersonaId == persona.Id);
+                .FirstOrDefaultAsync(s => s.UsuarioId == usuarioId && s.PersonaId == persona.Id && s.Idioma == idioma && s.CenaId == null);
 
             if (sessao == null) return Ok("Nenhuma sessão para reiniciar");
 
