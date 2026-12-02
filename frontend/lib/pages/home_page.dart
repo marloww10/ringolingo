@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:ringolingo/widgets/imagem_ringo.dart';
 import 'package:ringolingo/widgets/botao_ringo.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:ringolingo/models/cena_model.dart';
@@ -984,16 +985,9 @@ class _HomePageState extends State<HomePage> {
                                 ),
                                 child: Row(
                                   children: [
-                                    Image.network(
-                                      '${ApiService.baseUrl}${ringoRetomada.imagemUrl}',
-                                      height: 50,
-                                      errorBuilder:
-                                          (context, error, stackTrace) =>
-                                              const Icon(
-                                                Icons.person,
-                                                size: 50,
-                                                color: Colors.grey,
-                                              ),
+                                    ImagemRingo(
+                                      caminho: ringoRetomada.imagemUrl,
+                                      altura: 50,
                                     ),
                                     const SizedBox(width: 16),
                                     Expanded(
@@ -1158,19 +1152,9 @@ class _HomePageState extends State<HomePage> {
                                         children: [
                                           Opacity(
                                             opacity: desbloqueado ? 1.0 : 0.4,
-                                            child: Image.network(
-                                              '${ApiService.baseUrl}${ringo.imagemUrl}',
-                                              height: 100,
-                                              errorBuilder:
-                                                  (
-                                                    context,
-                                                    error,
-                                                    stackTrace,
-                                                  ) => const Icon(
-                                                    Icons.person,
-                                                    size: 60,
-                                                    color: Colors.grey,
-                                                  ),
+                                            child: ImagemRingo(
+                                              caminho: ringo.imagemUrl,
+                                              altura: 100,
                                             ),
                                           ),
                                           const SizedBox(height: 5),

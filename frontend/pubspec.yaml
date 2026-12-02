@@ -54,6 +54,7 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   url_launcher: ^6.3.3
   share_plus: ^13.3.1
+  audioplayers: ^6.8.1
 
 dev_dependencies:
   flutter_test:
@@ -107,6 +108,7 @@ flutter:
     - lib/assets/ringoEntrevistador.png
     - lib/assets/ringoSaudacao.json
     - lib/assets/ringo_happy.json
+    - lib/assets/sons/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

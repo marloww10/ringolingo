@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ringolingo/services/som_service.dart';
 import 'package:ringolingo/widgets/botao_ringo.dart';
 import 'package:lottie/lottie.dart';
 import 'package:flutter_tts/flutter_tts.dart';
@@ -1047,7 +1048,6 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
       prefs.setString('ultimo_ringo_acessado', widget.ringo.nome);
     });
 
-
     final hora = _horaAgora();
     final msgUsuario = _novaMensagemUsuario(texto, hora);
     final geracao = _geracao;
@@ -1056,6 +1056,7 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
       _mensagens.add(msgUsuario);
       _digitando = true;
     });
+    SomService.tocar(Som.enviar);
     _scrollParaBaixo();
 
     // Fica guardado fora da tela: se a pessoa sair do chat antes da resposta,
@@ -1096,7 +1097,6 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
     }
 
     if (!resposta.sucesso) {
-
       // O backend já manda uma mensagem amigável (inclusive para 429).
       var mensagemErro = resposta.mensagem.trim();
       if (mensagemErro.isEmpty || mensagemErro == context.t.erroGenerico) {
@@ -1119,12 +1119,17 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
     _scrollParaBaixo();
 
     if (msgRingo['erro'] != true) {
+      final partes = msgRingo['partes'] as Map;
+      final temCorrecao = (partes['correction'] ?? '').toString().isNotEmpty;
+      SomService.tocar(temCorrecao ? Som.correcao : Som.resposta);
+      SomService.tocar(Som.xp, atraso: const Duration(milliseconds: 380));
       _mostrarAnimacaoXp();
       // Praticou hoje: o lembrete de hoje não precisa mais tocar.
       LembreteService.marcarPraticaDeHoje(streak: AuthProvider().streak ?? 0);
 
       final dados = resposta.dados;
       if (_emCena && dados != null) {
+        final passosAntes = _passosFeitos.length;
         setState(() {
           _passosFeitos = {
             ..._passosFeitos,
@@ -1136,6 +1141,18 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
             _resultadoCena = dados;
           }
         });
+        // Fechou a cena: fanfarra. Só avançou um passo: um toque curto.
+        if (_cenaConcluida) {
+          SomService.tocar(
+            Som.missao,
+            atraso: const Duration(milliseconds: 800),
+          );
+        } else if (_passosFeitos.length > passosAntes) {
+          SomService.tocar(
+            Som.passo,
+            atraso: const Duration(milliseconds: 800),
+          );
+        }
         // Dá tempo de ler a despedida do Ringo antes do resumo.
         if (_cenaConcluida) {
           Future.delayed(const Duration(milliseconds: 1500), () {

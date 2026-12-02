@@ -13,6 +13,7 @@ import 'package:ringolingo/pages/quem_somos_page.dart';
 import 'package:ringolingo/providers/auth_provider.dart';
 import 'package:ringolingo/services/api_service.dart';
 import 'package:ringolingo/services/sessao_service.dart';
+import 'package:ringolingo/services/som_service.dart';
 import 'package:ringolingo/services/lembrete_service.dart';
 import 'package:ringolingo/services/tema_service.dart';
 import 'package:ringolingo/models/ringo_model.dart';
@@ -360,6 +361,25 @@ class _PerfilPageState extends State<PerfilPage> {
                           streak: AuthProvider().streak ?? 0,
                         );
                       },
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+
+                  // Sons do app (toques, mensagens, XP e conquistas)
+                  ValueListenableBuilder<bool>(
+                    valueListenable: SomService.ligado,
+                    builder: (context, ligado, _) => _itemCard(
+                      icon: ligado
+                          ? Icons.volume_up_rounded
+                          : Icons.volume_off_rounded,
+                      label: context.t.sons,
+                      iconColor: const Color(0xFF2E9E5B),
+                      bgColor: const Color(0xFFEAF7EE),
+                      trailing: Switch(
+                        value: ligado,
+                        activeThumbColor: Cores.azul,
+                        onChanged: SomService.definirLigado,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 10),

@@ -11,6 +11,7 @@ import 'package:ringolingo/services/login_social_service.dart';
 import 'package:ringolingo/services/navegacao.dart';
 import 'package:ringolingo/services/tema_service.dart';
 import 'package:ringolingo/services/idioma_service.dart';
+import 'package:ringolingo/services/som_service.dart';
 import 'package:ringolingo/l10n/l10n.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:ringolingo/theme/cores.dart';
@@ -22,6 +23,8 @@ void main() async {
   await AuthProvider().carregarSessao();
   await TemaService.carregar();
   await IdiomaService.carregar();
+  await SomService.carregar();
+  SomService.preparar();
   // Configuráveis com --dart-define (ex.: um projeto Supabase de testes).
   // A anon key é pública por natureza: a segurança vem das regras do Supabase.
   await Supabase.initialize(
