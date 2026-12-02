@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:ringolingo/widgets/celebracoes.dart';
-import 'package:ringolingo/widgets/imagem_ringo.dart';
+import 'package:ringolingo/widgets/ringo/ringo_animado.dart';
 import 'package:ringolingo/widgets/botao_ringo.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:ringolingo/models/cena_model.dart';
@@ -993,9 +993,9 @@ class _HomePageState extends State<HomePage> {
                                 ),
                                 child: Row(
                                   children: [
-                                    ImagemRingo(
-                                      caminho: ringoRetomada.imagemUrl,
-                                      altura: 50,
+                                    RingoAnimado(
+                                      persona: ringoRetomada.nome,
+                                      tamanho: 54,
                                     ),
                                     const SizedBox(width: 16),
                                     Expanded(
@@ -1160,9 +1160,12 @@ class _HomePageState extends State<HomePage> {
                                         children: [
                                           Opacity(
                                             opacity: desbloqueado ? 1.0 : 0.4,
-                                            child: ImagemRingo(
-                                              caminho: ringo.imagemUrl,
-                                              altura: 100,
+                                            // Desbloqueado: vivo (respira,
+                                            // pisca, olha). Bloqueado: parado.
+                                            child: RingoAnimado(
+                                              persona: ringo.nome,
+                                              tamanho: 100,
+                                              animar: desbloqueado,
                                             ),
                                           ),
                                           const SizedBox(height: 5),
