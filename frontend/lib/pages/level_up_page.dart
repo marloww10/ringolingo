@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lottie/lottie.dart';
 import 'package:confetti/confetti.dart';
+import 'package:ringolingo/theme/cores.dart';
+import 'package:ringolingo/l10n/l10n.dart';
 
 class LevelUpPage extends StatefulWidget {
   final int novoNivel;
@@ -33,7 +35,7 @@ class _LevelUpPageState extends State<LevelUpPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.corFundo,
       body: Stack(
         alignment: Alignment.topCenter,
         children: [
@@ -44,16 +46,16 @@ class _LevelUpPageState extends State<LevelUpPage> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    'NOVO NÍVEL!',
+                    context.t.novoNivel,
                     style: GoogleFonts.poppins(
                       fontSize: 32,
                       fontWeight: FontWeight.bold,
-                      color: const Color(0xFF4DA3FF),
+                      color: Cores.azul,
                     ),
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'Incrível! Você atingiu o nível ${widget.novoNivel}!\nSua jornada no inglês está evoluindo.',
+                    context.t.levelUpTexto('${widget.novoNivel}', context.t.idiomaPraticado),
                     textAlign: TextAlign.center,
                     style: GoogleFonts.poppins(
                       fontSize: 16,
@@ -81,17 +83,17 @@ class _LevelUpPageState extends State<LevelUpPage> {
                           border: Border(
                             bottom: BorderSide(
                               width: 6,
-                              color: Color(0xFF4DA3FF),
+                              color: Cores.azul,
                             ),
                             left: BorderSide(
                               width: 2,
-                              color: Color(0xFF4DA3FF),
+                              color: Cores.azul,
                             ),
                             right: BorderSide(
                               width: 2,
-                              color: Color(0xFF4DA3FF),
+                              color: Cores.azul,
                             ),
-                            top: BorderSide(width: 2, color: Color(0xFF4DA3FF)),
+                            top: BorderSide(width: 2, color: Cores.azul),
                           ),
                         ),
                         child: Padding(
@@ -103,7 +105,7 @@ class _LevelUpPageState extends State<LevelUpPage> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text(
-                                "Continuar",
+                                context.t.continuar,
                                 style: TextStyle(
                                   fontSize: 20,
                                   fontWeight: FontWeight.bold,
@@ -130,7 +132,7 @@ class _LevelUpPageState extends State<LevelUpPage> {
               Colors.pink,
               Colors.orange,
               Colors.purple,
-              Color(0xFF4DA3FF),
+              Cores.azul,
             ],
             numberOfParticles: 25,
             gravity: 0.1,

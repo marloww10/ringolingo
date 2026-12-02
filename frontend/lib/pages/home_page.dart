@@ -1,18 +1,26 @@
-import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:ringolingo/models/cena_model.dart';
 import 'package:ringolingo/models/missao_model.dart';
 import 'package:ringolingo/models/ringo_model.dart';
 import 'package:ringolingo/pages/chat_page.dart';
 import 'package:ringolingo/pages/level_up_page.dart';
-import 'package:ringolingo/pages/perfil_page.dart';
+import 'package:ringolingo/pages/main_page.dart';
 import 'package:ringolingo/providers/auth_provider.dart';
 import 'package:ringolingo/services/analytics_service.dart';
 import 'package:ringolingo/services/api_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ringolingo/theme/cores.dart';
+import 'package:ringolingo/widgets/icones.dart';
+import 'package:ringolingo/services/lembrete_service.dart';
+import 'package:ringolingo/utils/parser_resposta_ringo.dart';
+import 'package:ringolingo/widgets/foto_perfil.dart';
+import 'package:ringolingo/l10n/l10n.dart';
+import 'package:ringolingo/services/idioma_service.dart';
+import 'package:ringolingo/pages/language_selection_page.dart';
+import 'package:ringolingo/widgets/bandeira_idioma.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -39,6 +47,16 @@ class _HomePageState extends State<HomePage> {
   List<MissaoModel> _missoes = [];
   List<RingoModel> _ringos = [];
 
+  /// Cenas (null enquanto carrega); [_erroCenas] se não deu para buscar.
+  List<CenaModel>? _cenas;
+  bool _erroCenas = false;
+
+  /// Resumo dos últimos 7 dias (null enquanto carrega ou se der erro).
+  Map<String, dynamic>? _resumo;
+
+  /// Prévia da última mensagem de cada conversa (nome do Ringo -> texto).
+  Map<String, String> _previas = {};
+
   @override
   void initState() {
     super.initState();
@@ -56,6 +74,10 @@ class _HomePageState extends State<HomePage> {
       _buscarPersonas(),
       _buscarMissoes(),
       _buscarUltimoRingo(),
+      _buscarPrevias(),
+      _buscarResumo(),
+      _buscarCenas(),
+      _sincronizarIdiomas(),
     ]);
   }
 
@@ -73,8 +95,287 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  Future<void> _sincronizarIdiomas() async {
+    final mudou = await IdiomaService.sincronizarComServidor();
+    // O idioma praticado mudou: as prévias são de outra conversa.
+    if (mudou && mounted) {
+      setState(() {});
+      _buscarPrevias();
+    }
+  }
+
+  Future<void> _buscarCenas() async {
+    final token = AuthProvider().token;
+    if (token == null) return;
+    final cenas = await ApiService.buscarCenas(token);
+    if (!mounted) return;
+    setState(() {
+      _erroCenas = cenas == null;
+      if (cenas != null) _cenas = cenas;
+    });
+  }
+
+  /// Abre a cena (perguntando se continua, quando ficou no meio).
+  Future<void> _abrirCena(CenaModel cena) async {
+    final ringo = _ringos.where((r) => r.nome == cena.nomePersona).firstOrNull;
+    if (ringo == null) return;
+    if (cena.bloqueada) {
+      _mostrarDialogBloqueado(ringo);
+      return;
+    }
+
+    var recomecar = false;
+    if (cena.emAndamento) {
+      final t = context.t;
+      final escolha = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: Text(t.continuarCenaTitulo),
+          content: Text(t.continuarCenaTexto),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(t.recomecar),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              style: FilledButton.styleFrom(backgroundColor: Cores.azul),
+              child: Text(t.continuar),
+            ),
+          ],
+        ),
+      );
+      if (escolha == null || !mounted) return;
+      recomecar = escolha;
+    }
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            ChatPage(ringo: ringo, cena: cena, recomecar: recomecar),
+      ),
+    );
+    _carregarDados();
+    _buscarMissoes();
+    _buscarCenas();
+    _buscarResumo();
+  }
+
+  Widget _secaoCenas() {
+    final t = context.t;
+    final cenas = _cenas;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          t.cenasTitulo,
+          style: GoogleFonts.poppins(fontSize: 20, fontWeight: FontWeight.w500),
+        ),
+        Text(
+          t.cenasDescricao,
+          style: TextStyle(fontSize: 13, color: context.corTextoSuave),
+        ),
+        const SizedBox(height: 10),
+        if (_erroCenas && cenas == null)
+          _erroInline(
+            mensagem: t.erroCenas,
+            onTentar: () {
+              setState(() => _erroCenas = false);
+              _buscarCenas();
+            },
+          )
+        else
+          SizedBox(
+            height: 150,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.only(bottom: 6),
+              itemCount: cenas?.length ?? 3,
+              separatorBuilder: (_, _) => const SizedBox(width: 10),
+              itemBuilder: (context, i) => cenas == null
+                  ? _shimmerBox(width: 210, height: 140, radius: 12)
+                  : _cartaoCena(cenas[i]),
+            ),
+          ),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+
+  Widget _cartaoCena(CenaModel cena) {
+    final t = context.t;
+    final ringo = _ringos.where((r) => r.nome == cena.nomePersona).firstOrNull;
+    final cor = cena.bloqueada ? Colors.grey.shade400 : Cores.azul;
+
+    // Canto direito: o estado da cena para a pessoa.
+    final Widget estado;
+    if (cena.bloqueada) {
+      estado = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.lock_rounded, size: 14, color: Colors.grey),
+          const SizedBox(width: 3),
+          Text(
+            t.nivelCurto('${cena.nivelNecessario}'),
+            style: const TextStyle(fontSize: 12, color: Colors.grey),
+          ),
+        ],
+      );
+    } else if (cena.emAndamento) {
+      estado = Text(
+        t.cenaEmAndamento,
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: Color(0xFFE07B00),
+        ),
+      );
+    } else if (cena.concluidaHoje) {
+      estado = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.check_circle_rounded, size: 15, color: Colors.green),
+          const SizedBox(width: 3),
+          Text(
+            t.cenaFeitaHoje,
+            style: const TextStyle(fontSize: 12, color: Colors.green),
+          ),
+        ],
+      );
+    } else {
+      estado = Text(
+        '+${cena.xp} XP',
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.bold,
+          color: Cores.azul,
+        ),
+      );
+    }
+
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        onTap: () => _abrirCena(cena),
+        child: Container(
+          width: 210,
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+          decoration: BoxDecoration(
+            color: context.corSuperficie,
+            borderRadius: BorderRadius.circular(12),
+            border: Border(
+              bottom: BorderSide(color: cor, width: 6),
+              left: BorderSide(color: cor, width: 2),
+              right: BorderSide(color: cor, width: 2),
+              top: BorderSide(color: cor, width: 2),
+            ),
+          ),
+          child: Opacity(
+            opacity: cena.bloqueada ? 0.55 : 1,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 13,
+                      backgroundColor: Cores.azul.withValues(alpha: 0.12),
+                      backgroundImage: ringo == null
+                          ? null
+                          : NetworkImage(
+                              '${ApiService.baseUrl}${ringo.imagemUrl}',
+                            ),
+                      onBackgroundImageError: ringo == null ? null : (_, _) {},
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        t.nomeRingo(cena.nomePersona),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: context.corTextoSuave,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: Text(
+                    t.tituloCena(cena.id),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      height: 1.25,
+                    ),
+                  ),
+                ),
+                Row(
+                  children: [
+                    Text(
+                      t.dificuldadeEPassos(
+                        t.dificuldade(cena.dificuldade),
+                        '${cena.passos}',
+                      ),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: context.corTextoSuave,
+                      ),
+                    ),
+                    const Spacer(),
+                    estado,
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _buscarResumo() async {
+    final token = AuthProvider().token;
+    if (token == null) return;
+    final resumo = await ApiService.buscarResumo(token);
+    if (mounted && resumo != null) setState(() => _resumo = resumo);
+  }
+
+  Future<void> _buscarPrevias() async {
+    final token = AuthProvider().token;
+    if (token == null) return;
+    final ultimas = await ApiService.buscarUltimasMensagens(token);
+    if (!mounted) return;
+    setState(() {
+      _previas = {
+        for (final entrada in ultimas.entries)
+          entrada.key: _textoDaPrevia(entrada.value),
+      };
+    });
+  }
+
+  String _textoDaPrevia(Map<String, dynamic> ultima) {
+    final conteudo = (ultima['conteudo'] ?? '').toString();
+    final doRingo = ultima['ehIa'] == true;
+    final texto = doRingo
+        ? ParserRespostaRingo.parsear(conteudo)['english'] ?? ''
+        : conteudo;
+    final limpo = texto.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return doRingo ? limpo : context.t.previaVoce(limpo);
+  }
+
   Future<void> _buscarUltimoRingo() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
     setState(() {
       _ultimoRingoNome = prefs.getString('ultimo_ringo_acessado');
     });
@@ -111,6 +412,8 @@ class _HomePageState extends State<HomePage> {
 
     final streak = resultados[0] as int;
     final xpInfo = resultados[1] as XpInfo?;
+    // O usuário pode ter saído da tela (ou a sessão expirou) enquanto carregava.
+    if (!mounted) return;
 
     const streaksMarcantes = [3, 7, 14, 30];
     if (streaksMarcantes.contains(streak) && streak != streakAnterior) {
@@ -148,6 +451,7 @@ class _HomePageState extends State<HomePage> {
         xpInfo.xpNecessarioProximoNivel,
       );
       auth.atualizarStreak(streak);
+      LembreteService.reagendar(streak: streak);
     }
 
     if (mounted) {
@@ -165,6 +469,103 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  Widget _cartaoResumo() {
+    final t = context.t;
+    final r = _resumo!;
+    int n(String chave) => r[chave] is int ? r[chave] as int : 0;
+    final numeros = [
+      ('${n('mensagens')}', t.resumoMensagens),
+      ('${n('xp')}', t.resumoXp),
+      ('${n('diasAtivos')}/7', t.resumoDias),
+      ('${n('palavrasConsultadas')}', t.resumoPalavras),
+      ('${n('correcoes')}', t.resumoCorrecoes),
+    ];
+    final erro = r['erroMaisComum'];
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: context.corSuperficie,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: Cores.azul.withValues(alpha: 0.25),
+          width: 1.5,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.insights_rounded, color: Cores.azul, size: 22),
+              const SizedBox(width: 8),
+              Text(
+                t.resumoTitulo,
+                style: GoogleFonts.poppins(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              for (final (valor, rotulo) in numeros)
+                MergeSemantics(
+                  child: Container(
+                    constraints: const BoxConstraints(minWidth: 88),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: context.corBolha,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          valor,
+                          style: GoogleFonts.poppins(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Cores.azul,
+                          ),
+                        ),
+                        Text(
+                          rotulo,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: context.corTextoSuave,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          if (erro is String || n('correcoes') > 0) ...[
+            const SizedBox(height: 12),
+            Text(
+              erro is String
+                  ? t.resumoErroComum(
+                      t.tipoDeErro(erro),
+                      '${n('erroMaisComumVezes')}',
+                    )
+                  : t.resumoSemErros,
+              style: TextStyle(fontSize: 13.5, color: context.corTexto),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   String _obterSaudacaoProgresso() {
     if (_mensagemFixada == null || _ultimoXpVerificado != _xpTotal) {
       _mensagemFixada = _gerarNovaSaudacao();
@@ -179,69 +580,69 @@ class _HomePageState extends State<HomePage> {
 
     if (_streak >= 30) {
       final lendarias = [
-        '$_streak dias invicto! 👑',
-        'Voando no inglês! 🚀',
-        'Lenda do Ringo! 🔥',
-        '$_streak dias de foco! 🏆',
-        'Ofensiva brutal! 🤩',
+        context.t.saudDiasInvicto('$_streak'),
+        context.t.saudVoando(context.t.idiomaPraticado),
+        context.t.saudLenda,
+        context.t.saudDiasFoco('$_streak'),
+        context.t.saudOfensivaBrutal,
       ];
       return lendarias[random.nextInt(lendarias.length)];
     }
 
     if (_streak >= 14) {
       final fortes = [
-        '$_streak dias no ritmo! 🎯',
-        'Hábito formado! 🧠',
-        'Orgulho do Ringo! 🍎',
-        '$_streak dias seguidos! 👏',
-        'Firme e forte! 🔑',
+        context.t.saudDiasRitmo('$_streak'),
+        context.t.saudHabito,
+        context.t.saudOrgulho,
+        context.t.saudDiasSeguidos('$_streak'),
+        context.t.saudFirme,
       ];
       return fortes[random.nextInt(fortes.length)];
     }
 
     if (_streak >= 3) {
       final iniciais = [
-        'Belo ritmo! 💪',
-        'Motor aquecido! 🚗',
-        'Boa ofensiva! ✨',
-        'Mantenha a ofensiva! 🔥',
-        '$_streak dias! Mandou bem. 🌱',
+        context.t.saudBeloRitmo,
+        context.t.saudMotor,
+        context.t.saudBoaOfensiva,
+        context.t.saudMantenha,
+        context.t.saudDiasMandou('$_streak'),
       ];
       return iniciais[random.nextInt(iniciais.length)];
     }
 
     if (progresso >= 0.8) {
       final quaseLa = [
-        'Quase Nv. ${_nivel + 1}! ⚡',
-        'Nível novo chegando! 🏅',
-        'Falta pouco! 🏃‍♂️',
-        'Barra quase cheia! 🔋',
-        'Sprint final! 🏁',
+        context.t.saudQuaseNivel('${_nivel + 1}'),
+        context.t.saudNivelChegando,
+        context.t.saudFaltaPouco,
+        context.t.saudBarraCheia,
+        context.t.saudSprint,
       ];
       return quaseLa[random.nextInt(quaseLa.length)];
     }
 
     if (_xpDoNivel == 0 && _xpTotal == 0) {
-      final novato = ['Bem-vindo! 🎉', 'Vamos começar? 🗺️'];
+      final novato = [context.t.saudBemVindo, context.t.saudVamosComecar];
       return novato[random.nextInt(novato.length)];
     } else if (_xpDoNivel == 0) {
       final preguica = [
-        'Bora praticar? 🕒',
-        'Senti sua falta! 🥺',
-        '5 minutinhos hoje? 🚀',
-        'Foco na fluência! 🧠',
-        'Pratique agora! ⏳',
+        context.t.saudBora,
+        context.t.saudSaudade,
+        context.t.saudCincoMinutos,
+        context.t.saudFluencia,
+        context.t.saudPratiqueAgora,
       ];
       return preguica[random.nextInt(preguica.length)];
     }
 
     final gerais = [
-      'Belo progresso! 😍',
-      'Continue assim! 🗣️',
-      'Ringo tá orgulhoso! 🍎',
-      'Mandando bem! 🎯',
-      'Belo vocabulário! 🧠',
-      'You got this! 👊',
+      context.t.saudBeloProgresso,
+      context.t.saudContinueAssim,
+      context.t.saudRingoOrgulhoso,
+      context.t.saudMandandoBem,
+      context.t.saudVocabulario,
+      context.t.saudYouGotThis,
     ];
     return gerais[random.nextInt(gerais.length)];
   }
@@ -291,98 +692,104 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final nomeCompleto = AuthProvider().nomeUsuario ?? 'Usuário';
+    final nomeCompleto = AuthProvider().nomeUsuario ?? context.t.usuario;
 
     // Lógica para pegar a primeira palavra e formatar (Ex: "MARLON FRANCO" vira "Marlon")
     final primeiroNome = nomeCompleto.split(' ').first;
     final nomeFormatado = primeiroNome.isNotEmpty
         ? primeiroNome[0].toUpperCase() +
               primeiroNome.substring(1).toLowerCase()
-        : "Usuário";
+        : context.t.usuario;
     final progresso = _xpNecessario > 0
         ? (_xpDoNivel / _xpNecessario).clamp(0.0, 1.0)
         : 0.0;
     final proximoRingo = _proximoRingoADesbloquear();
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        if (didPop) return;
-        showDialog(
-          context: context,
-          builder: (BuildContext dialogContext) {
-            return AlertDialog(
-              title: const Text("Sair do app"),
-              content: const Text("Deseja sair do RingoLingo?"),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(15),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text(
-                    "Não",
-                    style: TextStyle(color: Colors.black),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () {
-                    Navigator.pop(dialogContext);
-                    SystemNavigator.pop();
-                  },
-                  child: const Text(
-                    "Sim, sair",
-                    style: TextStyle(
-                      color: Colors.redAccent,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
-        );
-      },
-      child: Scaffold(
-        body: Stack(
-          children: [
-            SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 30,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 20),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Flexible(
+    // O botão voltar (ir ao Início / sair do app) fica na MainPage.
+    return Scaffold(
+      body: Stack(
+        children: [
+          SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 30),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 20),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Flexible(
+                        // Encolhe um pouco em vez de cortar o nome
+                        // ("Bonjour, Tester !" é mais longo que "Olá").
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
                           child: Text(
-                            'Olá, $nomeFormatado!',
+                            context.t.ola(nomeFormatado),
                             style: GoogleFonts.poppins(
                               fontSize: 25,
                               fontWeight: FontWeight.bold,
                             ),
-                            overflow: TextOverflow.ellipsis,
                             maxLines: 1,
                           ),
                         ),
-                        Row(
-                          children: [
-                            Padding(
+                      ),
+                      const SizedBox(width: 8),
+                      Row(
+                        children: [
+                          // Idioma praticado: toque para trocar.
+                          Tooltip(
+                            message: context.t.trocarIdioma,
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(20),
+                              onTap: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const LanguageSelectionPage(),
+                                ),
+                              ),
+                              child: Container(
+                                padding: const EdgeInsets.fromLTRB(6, 5, 2, 5),
+                                decoration: BoxDecoration(
+                                  color: context.corBolha,
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(
+                                    color: Cores.azul.withValues(alpha: 0.35),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    BandeiraIdioma(
+                                      codigo: IdiomaService.aprendizado,
+                                      altura: 16,
+                                    ),
+                                    const Icon(
+                                      Icons.expand_more_rounded,
+                                      size: 18,
+                                      color: Cores.azul,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          Semantics(
+                            label: context.t.semanticaSequencia('$_streak'),
+                            excludeSemantics: true,
+                            child: Padding(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 15,
+                                horizontal: 10,
                                 vertical: 2,
                               ),
                               child: Row(
                                 children: [
-                                  const Text(
-                                    '🔥',
-                                    style: TextStyle(fontSize: 18),
+                                  const Icon(
+                                    Icons.local_fire_department_rounded,
+                                    size: 22,
+                                    color: Icones.corSequencia,
                                   ),
                                   const SizedBox(width: 4),
                                   _carregando
@@ -404,298 +811,308 @@ class _HomePageState extends State<HomePage> {
                                 ],
                               ),
                             ),
-                            const SizedBox(width: 10),
-                            InkWell(
+                          ),
+                          const SizedBox(width: 10),
+                          Semantics(
+                            button: true,
+                            label: context.t.semanticaFotoPerfil,
+                            excludeSemantics: true,
+                            child: InkWell(
                               onTap: () {
                                 AnalyticsService.homePerfilAberto();
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => const PerfilPage(),
-                                  ),
-                                ).then((_) => setState(() {}));
+                                MainPage.irPara(MainPage.perfil);
                               },
-                              child: CircleAvatar(
-                                radius: 22,
-                                backgroundImage:
-                                    AuthProvider().fotoUrl != null &&
-                                        AuthProvider().fotoUrl!.isNotEmpty
-                                    ? (AuthProvider().fotoUrl!.startsWith(
-                                            'http',
-                                          )
-                                          ? NetworkImage(
-                                                  AuthProvider().fotoUrl!,
-                                                )
-                                                as ImageProvider
-                                          : FileImage(
-                                              File(AuthProvider().fotoUrl!),
-                                            ))
-                                    : const AssetImage(
-                                        'lib/assets/ringoEntrevistador.png',
-                                      ),
+                              child: FotoPerfil(
+                                url: AuthProvider().fotoUrl,
+                                raio: 22,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: context.corBolha,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  context.t.seuProgresso,
+                                  style: TextStyle(
+                                    color: Colors.grey,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  _carregando
+                                      ? context.t.carregando
+                                      : _obterSaudacaoProgresso(),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Text(
+                              context.t.nivelCurto('$_nivel'),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 32,
+                                color: Cores.azul,
                               ),
                             ),
                           ],
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEEF4FF),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'Seu progresso',
-                                    style: TextStyle(
-                                      color: Colors.grey,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    _carregando
-                                        ? 'Carregando...'
-                                        : _obterSaudacaoProgresso(),
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 16,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              Text(
-                                'Nv.$_nivel',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 32,
-                                  color: Color(0xFF4DA3FF),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(10),
-                            child: LinearProgressIndicator(
-                              value: progresso,
-                              minHeight: 8,
-                              backgroundColor: const Color(0xFFD0E4FF),
-                              valueColor: const AlwaysStoppedAnimation<Color>(
-                                Color(0xFF4DA3FF),
-                              ),
+                        const SizedBox(height: 12),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: LinearProgressIndicator(
+                            value: progresso,
+                            minHeight: 8,
+                            backgroundColor: const Color(0xFFD0E4FF),
+                            valueColor: const AlwaysStoppedAnimation<Color>(
+                              Cores.azul,
                             ),
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            '$_xpDoNivel / $_xpNecessario XP',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: Colors.grey[600],
-                            ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          '$_xpDoNivel / $_xpNecessario XP',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Colors.grey[600],
                           ),
-                          if (!_carregando && proximoRingo != null) ...[
-                            const SizedBox(height: 10),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Text(
-                                    '🎯',
-                                    style: TextStyle(fontSize: 13),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    'Faltam ${_xpParaProximoRingo(proximoRingo)} XP para o ${proximoRingo.nome}',
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 12,
-                                      color: const Color(0xFF4DA3FF),
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                        ),
+                        if (!_carregando && proximoRingo != null) ...[
+                          const SizedBox(height: 10),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
                             ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 15),
-
-                    if (_ultimoRingoNome != null && _ringos.isNotEmpty)
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SizedBox(height: 12),
-                          Builder(
-                            builder: (context) {
-                              final ringoRetomada = _ringos.firstWhere(
-                                (r) => r.nome == _ultimoRingoNome,
-                                orElse: () => _ringos.first,
-                              );
-
-                              return GestureDetector(
-                                onTap: () {
-                                  AnalyticsService.homeRingoAberto(
-                                    ringoRetomada.nome,
-                                  );
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          ChatPage(ringo: ringoRetomada),
-                                    ),
-                                  ).then((_) {
-                                    _carregarDados();
-                                    _buscarMissoes();
-                                    _buscarUltimoRingo();
-                                  });
-                                },
-                                child: Container(
-                                  padding: const EdgeInsets.all(16),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFEEF4FF),
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: const Border(
-                                      bottom: BorderSide(
-                                        color: Color(0xFF4DA3FF),
-                                        width: 6,
-                                      ),
-                                      left: BorderSide(
-                                        color: Color(0xFF4DA3FF),
-                                        width: 2,
-                                      ),
-                                      right: BorderSide(
-                                        color: Color(0xFF4DA3FF),
-                                        width: 2,
-                                      ),
-                                      top: BorderSide(
-                                        color: Color(0xFF4DA3FF),
-                                        width: 2,
-                                      ),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Image.network(
-                                        'https://ringolingo.onrender.com${ringoRetomada.imagemUrl}',
-                                        height: 50,
-                                        errorBuilder:
-                                            (context, error, stackTrace) =>
-                                                const Icon(
-                                                  Icons.person,
-                                                  size: 50,
-                                                  color: Colors.grey,
-                                                ),
-                                      ),
-                                      const SizedBox(width: 16),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            const Text(
-                                              "Continuar conversa com",
-                                              style: TextStyle(
-                                                fontSize: 13,
-                                                color: Colors.black54,
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                            ),
-                                            Text(
-                                              ringoRetomada.nome,
-                                              style: const TextStyle(
-                                                fontSize: 18,
-                                                fontWeight: FontWeight.bold,
-                                                color: Colors.black87,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      const Icon(
-                                        Icons.arrow_forward_ios_rounded,
-                                        color: Color(0xFF4DA3FF),
-                                        size: 20,
-                                      ),
-                                    ],
-                                  ),
+                            decoration: BoxDecoration(
+                              color: context.corSuperficie,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.lock_open_rounded,
+                                  size: 15,
+                                  color: Cores.azul,
                                 ),
-                              );
-                            },
-                          ),
-                          const SizedBox(
-                            height: 24,
-                          ), // Espaço antes de começar os Ringos em Destaque
-                        ],
-                      ),
-                    Text(
-                      'Ringo em destaque',
-                      style: GoogleFonts.poppins(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    SizedBox(
-                      height: 200,
-                      width: double.infinity,
-                      child: _erroRingos
-                          ? Center(
-                              child: TextButton.icon(
-                                onPressed: () {
-                                  setState(() => _erroRingos = false);
-                                  _buscarPersonas();
-                                },
-                                icon: const Icon(
-                                  Icons.refresh_rounded,
-                                  color: Color(0xFF4DA3FF),
-                                ),
-                                label: Text(
-                                  'Tentar novamente',
+                                const SizedBox(width: 6),
+                                Text(
+                                  context.t.faltamXpPara(
+                                    '${_xpParaProximoRingo(proximoRingo)}',
+                                    context.t.nomeRingo(proximoRingo.nome),
+                                  ),
                                   style: GoogleFonts.poppins(
-                                    color: const Color(0xFF4DA3FF),
+                                    fontSize: 12,
+                                    color: Cores.azul,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                              ),
-                            )
-                          : SizedBox(
-                              height:
-                                  210, // ⬅️ Isso impede o overflow! Delimita a altura da lista.
-                              child: ListView.builder(
-                                padding: const EdgeInsets.only(bottom: 20),
-                                scrollDirection: Axis.horizontal,
-                                itemCount: _ringos.isEmpty ? 3 : _ringos.length,
-                                physics: const BouncingScrollPhysics(),
-                                itemBuilder: (context, index) {
-                                  if (_ringos.isEmpty) {
-                                    return _skeletonRingo();
-                                  }
-                                  final ringo = _ringos[index];
-                                  final desbloqueado =
-                                      _nivel >= ringo.nivelNecessario;
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 15),
 
-                                  return GestureDetector(
+                  if (_ultimoRingoNome != null && _ringos.isNotEmpty)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 12),
+                        Builder(
+                          builder: (context) {
+                            final ringoRetomada = _ringos.firstWhere(
+                              (r) => r.nome == _ultimoRingoNome,
+                              orElse: () => _ringos.first,
+                            );
+
+                            return GestureDetector(
+                              onTap: () {
+                                AnalyticsService.homeRingoAberto(
+                                  ringoRetomada.nome,
+                                );
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        ChatPage(ringo: ringoRetomada),
+                                  ),
+                                ).then((_) {
+                                  _carregarDados();
+                                  _buscarMissoes();
+                                  _buscarUltimoRingo();
+                                  _buscarPrevias();
+                                  _buscarResumo();
+                                });
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: context.corBolha,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: const Border(
+                                    bottom: BorderSide(
+                                      color: Cores.azul,
+                                      width: 6,
+                                    ),
+                                    left: BorderSide(
+                                      color: Cores.azul,
+                                      width: 2,
+                                    ),
+                                    right: BorderSide(
+                                      color: Cores.azul,
+                                      width: 2,
+                                    ),
+                                    top: BorderSide(
+                                      color: Cores.azul,
+                                      width: 2,
+                                    ),
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Image.network(
+                                      '${ApiService.baseUrl}${ringoRetomada.imagemUrl}',
+                                      height: 50,
+                                      errorBuilder:
+                                          (context, error, stackTrace) =>
+                                              const Icon(
+                                                Icons.person,
+                                                size: 50,
+                                                color: Colors.grey,
+                                              ),
+                                    ),
+                                    const SizedBox(width: 16),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            context.t.continuarConversaCom,
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              color: context.corTextoSuave,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                          Text(
+                                            context.t.nomeRingo(
+                                              ringoRetomada.nome,
+                                            ),
+                                            style: TextStyle(
+                                              fontSize: 18,
+                                              fontWeight: FontWeight.bold,
+                                              color: context.corTexto,
+                                            ),
+                                          ),
+                                          if (_previas[ringoRetomada.nome] !=
+                                              null)
+                                            Text(
+                                              _previas[ringoRetomada.nome]!,
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 13,
+                                                color: context.corTextoSuave,
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                    const Icon(
+                                      Icons.arrow_forward_ios_rounded,
+                                      color: Cores.azul,
+                                      size: 20,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(
+                          height: 24,
+                        ), // Espaço antes de começar os Ringos em Destaque
+                      ],
+                    ),
+                  Text(
+                    context.t.ringoEmDestaque,
+                    style: GoogleFonts.poppins(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  SizedBox(
+                    height: 200,
+                    width: double.infinity,
+                    child: _erroRingos
+                        ? Center(
+                            child: TextButton.icon(
+                              onPressed: () {
+                                setState(() => _erroRingos = false);
+                                _buscarPersonas();
+                              },
+                              icon: const Icon(
+                                Icons.refresh_rounded,
+                                color: Cores.azul,
+                              ),
+                              label: Text(
+                                context.t.tentarNovamente,
+                                style: GoogleFonts.poppins(
+                                  color: Cores.azul,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          )
+                        : SizedBox(
+                            height:
+                                210, // altura fixa: a lista horizontal não pode crescer
+                            child: ListView.builder(
+                              padding: const EdgeInsets.only(bottom: 20),
+                              scrollDirection: Axis.horizontal,
+                              itemCount: _ringos.isEmpty ? 3 : _ringos.length,
+                              physics: const BouncingScrollPhysics(),
+                              itemBuilder: (context, index) {
+                                if (_ringos.isEmpty) {
+                                  return _skeletonRingo();
+                                }
+                                final ringo = _ringos[index];
+                                final desbloqueado =
+                                    _nivel >= ringo.nivelNecessario;
+
+                                return Semantics(
+                                  button: true,
+                                  label: context.t.semanticaConversarCom(
+                                    context.t.nomeRingo(ringo.nome),
+                                  ),
+                                  child: GestureDetector(
                                     onTap: desbloqueado
                                         ? () {
                                             AnalyticsService.homeRingoAberto(
@@ -711,6 +1128,8 @@ class _HomePageState extends State<HomePage> {
                                               _carregarDados();
                                               _buscarMissoes();
                                               _buscarUltimoRingo();
+                                              _buscarPrevias();
+                                              _buscarResumo();
                                             });
                                           }
                                         : () {
@@ -726,25 +1145,25 @@ class _HomePageState extends State<HomePage> {
                                         border: Border(
                                           bottom: BorderSide(
                                             color: desbloqueado
-                                                ? const Color(0xFF4DA3FF)
+                                                ? Cores.azul
                                                 : Colors.grey.shade400,
                                             width: 6,
                                           ),
                                           left: BorderSide(
                                             color: desbloqueado
-                                                ? const Color(0xFF4DA3FF)
+                                                ? Cores.azul
                                                 : Colors.grey.shade400,
                                             width: 2,
                                           ),
                                           right: BorderSide(
                                             color: desbloqueado
-                                                ? const Color(0xFF4DA3FF)
+                                                ? Cores.azul
                                                 : Colors.grey.shade400,
                                             width: 2,
                                           ),
                                           top: BorderSide(
                                             color: desbloqueado
-                                                ? const Color(0xFF4DA3FF)
+                                                ? Cores.azul
                                                 : Colors.grey.shade400,
                                             width: 2,
                                           ),
@@ -757,7 +1176,7 @@ class _HomePageState extends State<HomePage> {
                                           Opacity(
                                             opacity: desbloqueado ? 1.0 : 0.4,
                                             child: Image.network(
-                                              'https://ringolingo.onrender.com${ringo.imagemUrl}',
+                                              '${ApiService.baseUrl}${ringo.imagemUrl}',
                                               height: 100,
                                               errorBuilder:
                                                   (
@@ -773,100 +1192,132 @@ class _HomePageState extends State<HomePage> {
                                           ),
                                           const SizedBox(height: 5),
                                           Text(
-                                            ringo.nome,
+                                            context.t.nomeRingo(ringo.nome),
                                             style: const TextStyle(
                                               fontWeight: FontWeight.bold,
                                             ),
                                             textAlign: TextAlign.center,
                                           ),
-                                          Text(
-                                            desbloqueado
-                                                ? 'Disponível'
-                                                : 'Nv. ${ringo.nivelNecessario}',
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              color: desbloqueado
-                                                  ? const Color(0xFF4DA3FF)
-                                                  : Colors.grey,
+                                          Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                            ),
+                                            child: Text(
+                                              !desbloqueado
+                                                  ? context.t.nivelCurto(
+                                                      '${ringo.nivelNecessario}',
+                                                    )
+                                                  : _previas[ringo.nome] ??
+                                                        context.t.disponivel,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              textAlign: TextAlign.center,
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                color: !desbloqueado
+                                                    ? Colors.grey
+                                                    : _previas[ringo.nome] !=
+                                                          null
+                                                    ? context.corTextoSuave
+                                                    : Cores.azul,
+                                              ),
                                             ),
                                           ),
                                         ],
                                       ),
                                     ),
-                                  );
-                                },
-                              ),
+                                  ),
+                                );
+                              },
                             ),
-                    ),
+                          ),
+                  ),
 
-                    // ── MISSÕES ──
-                    Text(
-                      'Missões disponíveis',
-                      style: GoogleFonts.poppins(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    if (_erroMissoes)
-                      _erroInline(
-                        mensagem: 'Não foi possível carregar as missões.',
-                        onTentar: () {
-                          setState(() => _erroMissoes = false);
-                          _buscarMissoes();
-                        },
-                      )
-                    else if (_missoes.isEmpty)
-                      Column(
-                        children: List.generate(3, (_) => _skeletonMissao()),
-                      )
-                    else
-                      ..._missoes.map((missao) => _cartaoMissao(missao)),
-                    const SizedBox(height: 20),
+                  // ── CENAS ──
+                  _secaoCenas(),
+
+                  // ── RESUMO DA SEMANA ──
+                  if (_resumo != null) ...[
+                    _cartaoResumo(),
+                    const SizedBox(height: 24),
                   ],
-                ),
+
+                  // ── MISSÕES ──
+                  Text(
+                    context.t.missoesDisponiveis,
+                    style: GoogleFonts.poppins(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  if (_erroMissoes)
+                    _erroInline(
+                      mensagem: context.t.erroMissoes,
+                      onTentar: () {
+                        setState(() => _erroMissoes = false);
+                        _buscarMissoes();
+                      },
+                    )
+                  else if (_missoes.isEmpty)
+                    Column(children: List.generate(3, (_) => _skeletonMissao()))
+                  else
+                    ..._missoes.map((missao) => _cartaoMissao(missao)),
+                  const SizedBox(height: 20),
+                ],
               ),
             ),
-            if (_mostrarXp)
-              Positioned(
-                bottom: 100,
-                left: 0,
-                right: 0,
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: 1),
-                  duration: const Duration(milliseconds: 500),
-                  builder: (context, value, child) => Opacity(
-                    opacity: value,
-                    child: Transform.translate(
-                      offset: Offset(0, -20 * value),
-                      child: Center(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF4DA3FF),
-                            borderRadius: BorderRadius.circular(20),
-                            boxShadow: [
-                              BoxShadow(color: Colors.black26, blurRadius: 10),
-                            ],
-                          ),
-                          child: Text(
-                            "⭐ +$_xpGanhadoRecente XP",
-                            style: const TextStyle(
+          ),
+          if (_mostrarXp)
+            Positioned(
+              bottom: 100,
+              left: 0,
+              right: 0,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: 1),
+                duration: const Duration(milliseconds: 500),
+                builder: (context, value, child) => Opacity(
+                  opacity: value,
+                  child: Transform.translate(
+                    offset: Offset(0, -20 * value),
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Cores.azul,
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [
+                            BoxShadow(color: Colors.black26, blurRadius: 10),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.bolt_rounded,
+                              size: 18,
                               color: Colors.white,
-                              fontWeight: FontWeight.bold,
                             ),
-                          ),
+                            const SizedBox(width: 4),
+                            Text(
+                              "+$_xpGanhadoRecente XP",
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }
@@ -888,11 +1339,11 @@ class _HomePageState extends State<HomePage> {
             const SizedBox(height: 10),
             TextButton.icon(
               onPressed: onTentar,
-              icon: const Icon(Icons.refresh_rounded, color: Color(0xFF4DA3FF)),
+              icon: const Icon(Icons.refresh_rounded, color: Cores.azul),
               label: Text(
-                'Tentar novamente',
+                context.t.tentarNovamente,
                 style: GoogleFonts.poppins(
-                  color: const Color(0xFF4DA3FF),
+                  color: Cores.azul,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -937,7 +1388,7 @@ class _HomePageState extends State<HomePage> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.corSuperficie,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Colors.grey.shade100, width: 1.5),
       ),
@@ -977,14 +1428,19 @@ class _HomePageState extends State<HomePage> {
       context: context,
       builder: (_) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('🔒 Ringo bloqueado'),
+        icon: const Icon(Icons.lock_rounded, color: Cores.azul),
+        title: Text(context.t.ringoBloqueado),
         content: Text(
-          'Faltam $xpFaltando XP para desbloquear o ${ringo.nome}.\n\nAlcance o nível ${ringo.nivelNecessario} para liberar!',
+          context.t.ringoBloqueadoTexto(
+            '$xpFaltando',
+            context.t.nomeRingo(ringo.nome),
+            '${ringo.nivelNecessario}',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Ok'),
+            child: Text(context.t.ok),
           ),
         ],
       ),
@@ -992,14 +1448,14 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _cartaoMissao(MissaoModel missao) {
-    final borderColor = missao.concluida
-        ? Colors.green
-        : const Color(0xFF4DA3FF);
+    final borderColor = missao.concluida ? Colors.green : Cores.azul;
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: missao.concluida ? const Color(0xFFE8F5E9) : Colors.white,
+        color: missao.concluida
+            ? context.corFundoSucesso
+            : context.corSuperficie,
         borderRadius: BorderRadius.circular(12),
         border: Border(
           bottom: BorderSide(color: borderColor, width: 6),
@@ -1013,21 +1469,28 @@ class _HomePageState extends State<HomePage> {
         children: [
           Row(
             children: [
-              const Icon(Icons.flag_outlined, size: 24),
-              const SizedBox(width: 10),
+              BlocoIcone(
+                Icones.missao(missao.titulo),
+                cor: missao.concluida ? Colors.green : Cores.azul,
+                tamanho: 40,
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      missao.titulo,
+                      context.t.nomeMissao(missao.titulo),
                       style: GoogleFonts.poppins(
                         fontWeight: FontWeight.bold,
                         fontSize: 15,
                       ),
                     ),
                     Text(
-                      missao.descricao,
+                      context.t.descricaoMissao(
+                        missao.titulo,
+                        missao.descricao,
+                      ),
                       style: GoogleFonts.poppins(
                         fontSize: 12,
                         color: Colors.grey,
@@ -1047,8 +1510,8 @@ class _HomePageState extends State<HomePage> {
                         color: Colors.green,
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: const Text(
-                        '✓ Feito',
+                      child: Text(
+                        context.t.feito,
                         style: TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
@@ -1062,13 +1525,13 @@ class _HomePageState extends State<HomePage> {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF4DA3FF).withOpacity(0.15),
+                        color: Cores.azul.withOpacity(0.15),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
                         '+${missao.xpRecompensa} XP',
                         style: const TextStyle(
-                          color: Color(0xFF4DA3FF),
+                          color: Cores.azul,
                           fontWeight: FontWeight.bold,
                           fontSize: 12,
                         ),
@@ -1084,14 +1547,14 @@ class _HomePageState extends State<HomePage> {
               minHeight: 8,
               backgroundColor: const Color(0xFFEEEEEE),
               valueColor: AlwaysStoppedAnimation<Color>(
-                missao.concluida ? Colors.green : const Color(0xFF4DA3FF),
+                missao.concluida ? Colors.green : Cores.azul,
               ),
             ),
           ),
           const SizedBox(height: 6),
           Text(
             missao.concluida
-                ? 'Missão concluída!'
+                ? context.t.missaoConcluida
                 : '${missao.progressoAtual}/${missao.meta}',
             style: GoogleFonts.poppins(
               fontSize: 11,
