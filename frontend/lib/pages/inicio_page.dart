@@ -6,7 +6,10 @@ import 'package:lottie/lottie.dart';
 import 'package:ringolingo/pages/cadastro_page.dart';
 import 'package:ringolingo/pages/login_page.dart';
 import 'package:ringolingo/pages/teladecarregamento_page.dart';
+import 'package:ringolingo/services/login_social_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:ringolingo/theme/cores.dart';
+import 'package:ringolingo/l10n/l10n.dart';
 
 class InicioPage extends StatefulWidget {
   const InicioPage({super.key});
@@ -16,10 +19,17 @@ class InicioPage extends StatefulWidget {
 }
 
 class _InicioPageState extends State<InicioPage> {
-  bool _carregando = false;
   @override
   Widget build(BuildContext context) {
-    if (_carregando) return const TeladecarregamentoPage();
+    return ValueListenableBuilder<bool>(
+      valueListenable: LoginSocialService.carregando,
+      builder: (context, carregandoSocial, _) => carregandoSocial
+          ? const TeladecarregamentoPage()
+          : _conteudo(context),
+    );
+  }
+
+  Widget _conteudo(BuildContext context) {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
@@ -28,17 +38,17 @@ class _InicioPageState extends State<InicioPage> {
           context: context,
           builder: (BuildContext dialogContext) {
             return AlertDialog(
-              title: const Text("Sair do app"),
-              content: const Text("Deseja sair do RingoLingo?"),
+              title: Text(context.t.sairDoApp),
+              content: Text(context.t.desejaSairDoApp),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(15),
               ),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text(
-                    "Não",
-                    style: TextStyle(color: Colors.black),
+                  child: Text(
+                    context.t.nao,
+                    style: TextStyle(color: context.corTextoForte),
                   ),
                 ),
                 TextButton(
@@ -46,8 +56,8 @@ class _InicioPageState extends State<InicioPage> {
                     Navigator.pop(dialogContext);
                     SystemNavigator.pop();
                   },
-                  child: const Text(
-                    "Sim, sair",
+                  child: Text(
+                    context.t.simSair,
                     style: TextStyle(
                       color: Colors.redAccent,
                       fontWeight: FontWeight.bold,
@@ -86,14 +96,14 @@ class _InicioPageState extends State<InicioPage> {
                       ),
                     ),
                     Text(
-                      "Seja bem vindo!",
+                      context.t.bemVindo,
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     SizedBox(
                       height: MediaQuery.of(context).size.height * 0.010,
                     ),
                     Text(
-                      "Faça login e tenha acesso ao RingoLingo.",
+                      context.t.facaLogin,
                       style: TextStyle(fontSize: 20),
                       textAlign: TextAlign.center,
                     ),
@@ -107,9 +117,9 @@ class _InicioPageState extends State<InicioPage> {
                         child: InkWell(
                           borderRadius: BorderRadius.circular(12),
                           onTap: () async {
-                            setState(
-                              () => _carregando = true,
-                            );
+                            // O carregamento só aparece quando o Google
+                            // devolver o login (ver LoginSocialService).
+                            LoginSocialService.acordarServidor();
 
                             try {
                               await Supabase.instance.client.auth
@@ -121,12 +131,9 @@ class _InicioPageState extends State<InicioPage> {
                                   );
                             } catch (erro) {
                               if (mounted) {
-                                setState(() => _carregando = false);
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      "Erro ao abrir o login com o Google.",
-                                    ),
+                                  SnackBar(
+                                    content: Text(context.t.erroAbrirGoogle),
                                     backgroundColor: Colors.redAccent,
                                   ),
                                 );
@@ -138,22 +145,10 @@ class _InicioPageState extends State<InicioPage> {
                               color: Color.fromARGB(15, 255, 255, 255),
                               borderRadius: BorderRadius.circular(12),
                               border: Border(
-                                bottom: BorderSide(
-                                  width: 6,
-                                  color: Color(0xFF4DA3FF),
-                                ),
-                                left: BorderSide(
-                                  width: 2,
-                                  color: Color(0xFF4DA3FF),
-                                ),
-                                right: BorderSide(
-                                  width: 2,
-                                  color: Color(0xFF4DA3FF),
-                                ),
-                                top: BorderSide(
-                                  width: 2,
-                                  color: Color(0xFF4DA3FF),
-                                ),
+                                bottom: BorderSide(width: 6, color: Cores.azul),
+                                left: BorderSide(width: 2, color: Cores.azul),
+                                right: BorderSide(width: 2, color: Cores.azul),
+                                top: BorderSide(width: 2, color: Cores.azul),
                               ),
                             ),
                             child: Padding(
@@ -169,11 +164,16 @@ class _InicioPageState extends State<InicioPage> {
                                     height: 25,
                                   ),
                                   SizedBox(width: 40),
-                                  Text(
-                                    "Continuar com Google",
-                                    style: TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.bold,
+                                  Flexible(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        context.t.continuarGoogle,
+                                        style: TextStyle(
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -202,24 +202,24 @@ class _InicioPageState extends State<InicioPage> {
                           },
                           child: Ink(
                             decoration: BoxDecoration(
-                              color: Color(0xFF4DA3FF),
+                              color: Cores.azul,
                               borderRadius: BorderRadius.circular(12),
                               border: Border(
                                 bottom: BorderSide(
                                   width: 6,
-                                  color: Color(0xFF2C68A9),
+                                  color: Cores.azulEscuro,
                                 ),
                                 left: BorderSide(
                                   width: 2,
-                                  color: Color(0xFF2C68A9),
+                                  color: Cores.azulEscuro,
                                 ),
                                 right: BorderSide(
                                   width: 2,
-                                  color: Color(0xFF2C68A9),
+                                  color: Cores.azulEscuro,
                                 ),
                                 top: BorderSide(
                                   width: 2,
-                                  color: Color(0xFF2C68A9),
+                                  color: Cores.azulEscuro,
                                 ),
                               ),
                             ),
@@ -237,12 +237,22 @@ class _InicioPageState extends State<InicioPage> {
                                     color: Color.fromARGB(255, 255, 255, 255),
                                   ),
                                   SizedBox(width: 40),
-                                  Text(
-                                    "Continuar com Email",
-                                    style: TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.bold,
-                                      color: Color.fromARGB(255, 255, 255, 255),
+                                  Flexible(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        context.t.continuarEmail,
+                                        style: TextStyle(
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.bold,
+                                          color: Color.fromARGB(
+                                            255,
+                                            255,
+                                            255,
+                                            255,
+                                          ),
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -267,22 +277,10 @@ class _InicioPageState extends State<InicioPage> {
                               color: Color.fromARGB(15, 255, 255, 255),
                               borderRadius: BorderRadius.circular(12),
                               border: Border(
-                                bottom: BorderSide(
-                                  width: 6,
-                                  color: Color(0xFF4DA3FF),
-                                ),
-                                left: BorderSide(
-                                  width: 2,
-                                  color: Color(0xFF4DA3FF),
-                                ),
-                                right: BorderSide(
-                                  width: 2,
-                                  color: Color(0xFF4DA3FF),
-                                ),
-                                top: BorderSide(
-                                  width: 2,
-                                  color: Color(0xFF4DA3FF),
-                                ),
+                                bottom: BorderSide(width: 6, color: Cores.azul),
+                                left: BorderSide(width: 2, color: Cores.azul),
+                                right: BorderSide(width: 2, color: Cores.azul),
+                                top: BorderSide(width: 2, color: Cores.azul),
                               ),
                             ),
                             child: Padding(
@@ -298,11 +296,16 @@ class _InicioPageState extends State<InicioPage> {
                                     height: 25,
                                   ),
                                   SizedBox(width: 40),
-                                  Text(
-                                    "Continuar com Facebook",
-                                    style: TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.bold,
+                                  Flexible(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        context.t.continuarFacebook,
+                                        style: TextStyle(
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -317,11 +320,8 @@ class _InicioPageState extends State<InicioPage> {
                     ),
                     RichText(
                       text: TextSpan(
-                        text: "Não tem cadastro?",
-                        style: TextStyle(
-                          color: Color.fromARGB(255, 0, 0, 0),
-                          fontSize: 16,
-                        ),
+                        text: context.t.naoTemCadastro,
+                        style: TextStyle(color: context.corTexto, fontSize: 16),
                         children: [
                           TextSpan(
                             recognizer: TapGestureRecognizer()
@@ -333,8 +333,11 @@ class _InicioPageState extends State<InicioPage> {
                                   ),
                                 );
                               },
-                            text: " Cadastre-se",
-                            style: TextStyle(fontWeight: FontWeight.bold),
+                            text: ' ${context.t.cadastreSe}',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: Cores.azul,
+                            ),
                           ),
                         ],
                       ),

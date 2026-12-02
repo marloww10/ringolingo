@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:ringolingo/utils/validacao.dart';
 import 'package:ringolingo/pages/language_selection_page.dart';
 import 'package:ringolingo/pages/teladecarregamento_page.dart';
 import 'package:ringolingo/providers/auth_provider.dart';
 import 'package:ringolingo/services/analytics_service.dart';
 import 'package:ringolingo/services/api_service.dart';
+import 'package:ringolingo/theme/cores.dart';
+import 'package:ringolingo/l10n/l10n.dart';
 
 class CadastroPage extends StatefulWidget {
   const CadastroPage({super.key});
@@ -72,7 +75,9 @@ class _CadastroPageState extends State<CadastroPage> {
       );
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => const LanguageSelectionPage()),
+        MaterialPageRoute(
+          builder: (_) => const LanguageSelectionPage(primeiraVez: true),
+        ),
       );
     }
   }
@@ -82,7 +87,7 @@ class _CadastroPageState extends State<CadastroPage> {
     if (carregando) return const TeladecarregamentoPage();
     return Scaffold(
       appBar: AppBar(
-        title: Text("Cadastro", style: TextStyle()),
+        title: Text(context.t.cadastro, style: TextStyle()),
         centerTitle: true,
       ),
       body: SingleChildScrollView(
@@ -93,19 +98,19 @@ class _CadastroPageState extends State<CadastroPage> {
               children: [
                 TextField(
                   controller: _nomeController,
-                  decoration: InputDecoration(hintText: "Nome"),
+                  decoration: InputDecoration(hintText: context.t.nome),
                 ),
                 SizedBox(height: 15),
                 TextField(
                   controller: _emailController,
-                  decoration: InputDecoration(hintText: "Email"),
+                  decoration: InputDecoration(hintText: context.t.email),
                 ),
                 SizedBox(height: 15),
                 TextField(
                   controller: _senhaController,
                   obscureText: _ocultarSenha,
                   decoration: InputDecoration(
-                    hintText: "Senha",
+                    hintText: context.t.senha,
                     suffixIcon: IconButton(
                       onPressed: () {
                         setState(() {
@@ -123,7 +128,7 @@ class _CadastroPageState extends State<CadastroPage> {
                   controller: _confirmarSenhaController,
                   obscureText: _ocultarConfirmarSenha,
                   decoration: InputDecoration(
-                    hintText: "Confirmar senha",
+                    hintText: context.t.confirmarSenha,
                     suffixIcon: IconButton(
                       onPressed: () {
                         setState(() {
@@ -148,6 +153,21 @@ class _CadastroPageState extends State<CadastroPage> {
                       onTap: carregando
                           ? null
                           : () async {
+                              final erro = Validacao.cadastro(
+                                context.t,
+                                nome: _nomeController.text,
+                                email: _emailController.text,
+                                senha: _senhaController.text.trim(),
+                              );
+                              if (erro != null) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(erro),
+                                    backgroundColor: Colors.redAccent,
+                                  ),
+                                );
+                                return;
+                              }
                               if (_confirmarSenhaController.text !=
                                   _senhaController.text) {
                                 await AnalyticsService.erroCadastro(
@@ -155,7 +175,7 @@ class _CadastroPageState extends State<CadastroPage> {
                                 ); // ← NOVO
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
-                                    content: Text("As senhas não são iguais."),
+                                    content: Text(context.t.senhasDiferentes),
                                     backgroundColor: Colors.redAccent,
                                   ),
                                 );
@@ -168,26 +188,17 @@ class _CadastroPageState extends State<CadastroPage> {
                           color: Color.fromARGB(15, 255, 255, 255),
                           borderRadius: BorderRadius.circular(12),
                           border: Border(
-                            bottom: BorderSide(
-                              width: 6,
-                              color: Color(0xFF4DA3FF),
-                            ),
-                            left: BorderSide(
-                              width: 2,
-                              color: Color(0xFF4DA3FF),
-                            ),
-                            right: BorderSide(
-                              width: 2,
-                              color: Color(0xFF4DA3FF),
-                            ),
-                            top: BorderSide(width: 2, color: Color(0xFF4DA3FF)),
+                            bottom: BorderSide(width: 6, color: Cores.azul),
+                            left: BorderSide(width: 2, color: Cores.azul),
+                            right: BorderSide(width: 2, color: Cores.azul),
+                            top: BorderSide(width: 2, color: Cores.azul),
                           ),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
-                              "Cadastrar",
+                              context.t.cadastrar,
                               style: TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
