@@ -1,10 +1,8 @@
 import 'dart:convert';
 
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:ringolingo/firebase_options.dart';
-import 'package:ringolingo/pages/main_page.dart';
+import 'package:ringolingo/pages/termos_page.dart';
 import 'package:ringolingo/pages/inicio_page.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:ringolingo/providers/auth_provider.dart';
@@ -15,7 +13,6 @@ import 'package:ringolingo/services/tema_service.dart';
 import 'package:ringolingo/services/idioma_service.dart';
 import 'package:ringolingo/l10n/l10n.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'services/analytics_service.dart';
 import 'package:ringolingo/theme/cores.dart';
 
 bool _loginSocialEmAndamento = false;
@@ -38,7 +35,6 @@ void main() async {
           'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJkemZzZGR1YXFuZ2NpdnhwcGxqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ2MTQzMjIsImV4cCI6MjA5MDE5MDMyMn0.jPNVG_9tDcthrEw3okcsv6w9J3ljSfcLKbCVdwudr3Y',
     ),
   );
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   // Listener do Supabase — captura o retorno do OAuth do Google
   Supabase.instance.client.auth.onAuthStateChange.listen(
@@ -85,7 +81,6 @@ void main() async {
           final dados = body['dados'];
 
           if (dados != null) {
-            await AnalyticsService.loginSucesso();
             await AuthProvider().salvarSessao(
               token: dados['token'],
               nome: dados['nome'],
@@ -93,6 +88,7 @@ void main() async {
               nivel: (dados['nivel'] ?? 1) as int,
               xpTotal: (dados['xpTotal'] ?? 0) as int,
               xpDoNivel: (dados['xpDoNivel'] ?? 0) as int,
+              termosPendentes: dados['termosPendentes'] == true,
             );
             final foto = dados['fotoUrl'];
             if (foto is String && foto.isNotEmpty) {
@@ -102,7 +98,7 @@ void main() async {
 
             scaffoldMessengerKey.currentState?.hideCurrentSnackBar();
             navigatorKey.currentState?.pushAndRemoveUntil(
-              MaterialPageRoute(builder: (_) => const MainPage()),
+              MaterialPageRoute(builder: (_) => telaDepoisDoLogin()),
               (route) => false,
             );
           } else {
@@ -206,7 +202,6 @@ class MyApp extends StatelessWidget {
       builder: (context, _) => MaterialApp(
         navigatorKey: navigatorKey,
         scaffoldMessengerKey: scaffoldMessengerKey,
-        navigatorObservers: [AnalyticsService.observer],
         debugShowCheckedModeBanner: false,
         title: 'RingoLingo',
         theme: _tema(Brightness.light),
@@ -221,7 +216,9 @@ class MyApp extends StatelessWidget {
           maxScaleFactor: 1.3,
           child: child!,
         ),
-        home: AuthProvider().estaLogado ? const MainPage() : const InicioPage(),
+        home: AuthProvider().estaLogado
+            ? telaDepoisDoLogin()
+            : const InicioPage(),
       ),
     );
   }

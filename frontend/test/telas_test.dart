@@ -1,5 +1,5 @@
 // Testes das telas principais. A API é simulada com `http.runWithClient`
-// (nenhuma chamada sai para a internet) e o Firebase não é necessário.
+// (nenhuma chamada sai para a internet).
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -10,9 +10,11 @@ import 'package:http/testing.dart';
 import 'package:ringolingo/l10n/l10n.dart';
 import 'package:ringolingo/models/cena_model.dart';
 import 'package:ringolingo/models/ringo_model.dart';
+import 'package:ringolingo/pages/cadastro_page.dart';
 import 'package:ringolingo/pages/chat_page.dart';
 import 'package:ringolingo/pages/language_selection_page.dart';
 import 'package:ringolingo/pages/login_page.dart';
+import 'package:ringolingo/pages/termos_page.dart';
 import 'package:ringolingo/providers/auth_provider.dart';
 import 'package:ringolingo/services/idioma_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -94,6 +96,83 @@ void main() {
 
       expect(find.text('Olvidé mi contraseña'), findsOneWidget);
       expect(find.text('Entrar'), findsOneWidget);
+    });
+  });
+
+  group('LGPD', () {
+    testWidgets('cadastro só envia com os termos aceitos e 13+', (
+      tester,
+    ) async {
+      telaDeCelular(tester);
+      final api = _ApiFalsa({
+        '/Controller/CadastroUsuario': (_) =>
+            _json({'status': false, 'mensagem': 'Email já cadastrado'}),
+      });
+
+      await http.runWithClient(() async {
+        await tester.pumpWidget(_app(const CadastroPage()));
+        await tester.enterText(find.byType(TextField).at(0), 'Ana');
+        await tester.enterText(find.byType(TextField).at(1), 'ana@teste.com');
+        await tester.enterText(find.byType(TextField).at(2), 'senha1234');
+        await tester.enterText(find.byType(TextField).at(3), 'senha1234');
+        final botao = find.text('Cadastrar');
+        await tester.ensureVisible(botao);
+        await tester.tap(botao);
+        await tester.pumpAndSettle();
+        expect(
+          find.text(
+            'Para continuar, aceite os Termos e confirme que tem 13 anos ou mais.',
+          ),
+          findsOneWidget,
+        );
+        expect(api.pedidos, isEmpty);
+
+        for (final caixa in [
+          'Li e aceito os Termos de Uso e a Política de Privacidade',
+          'Tenho 13 anos ou mais',
+        ]) {
+          await tester.ensureVisible(find.text(caixa));
+          await tester.tap(find.text(caixa));
+        }
+        await tester.pump();
+        await tester.ensureVisible(botao);
+        await tester.tap(botao);
+        await tester.pumpAndSettle();
+      }, () => api.cliente);
+
+      final corpo = jsonDecode(api.pedidos.single.body) as Map;
+      expect(corpo['aceitouTermos'], isTrue);
+      expect(corpo['tem13AnosOuMais'], isTrue);
+    });
+
+    testWidgets('login com termos pendentes abre a tela de aceite', (
+      tester,
+    ) async {
+      telaDeCelular(tester);
+      final api = _ApiFalsa({
+        '/Controller/LoginUsuario': (_) => _json({
+          'status': true,
+          'dados': {
+            'token': 'token-de-teste',
+            'nome': 'Ana',
+            'id': 1,
+            'idiomaNativo': 'pt',
+            'idiomaAprendizado': 'en',
+            'termosPendentes': true,
+          },
+        }),
+      });
+
+      await http.runWithClient(() async {
+        await tester.pumpWidget(_app(const LoginPage()));
+        await tester.enterText(find.byType(TextField).at(0), 'ana@teste.com');
+        await tester.enterText(find.byType(TextField).at(1), 'senha1234');
+        await tester.tap(find.text('Entrar'));
+        await tester.pumpAndSettle();
+      }, () => api.cliente);
+
+      expect(find.byType(TermosPage), findsOneWidget);
+      expect(AuthProvider().termosPendentes, isTrue);
     });
   });
 

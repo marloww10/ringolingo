@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:ringolingo/utils/plataforma.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:lottie/lottie.dart';
@@ -110,79 +111,87 @@ class _InicioPageState extends State<InicioPage> {
                     SizedBox(
                       height: MediaQuery.of(context).size.height * 0.015,
                     ),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 60,
-                      child: Material(
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(12),
-                          onTap: () async {
-                            // O carregamento só aparece quando o Google
-                            // devolver o login (ver LoginSocialService).
-                            LoginSocialService.acordarServidor();
+                    // Google: fora do iPhone (ver utils/plataforma.dart).
+                    if (loginComGoogleDisponivel)
+                      SizedBox(
+                        width: double.infinity,
+                        height: 60,
+                        child: Material(
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: () async {
+                              // O carregamento só aparece quando o Google
+                              // devolver o login (ver LoginSocialService).
+                              LoginSocialService.acordarServidor();
 
-                            try {
-                              await Supabase.instance.client.auth
-                                  .signInWithOAuth(
-                                    OAuthProvider.google,
-                                    redirectTo: 'ringolingo://login-callback',
-                                    authScreenLaunchMode:
-                                        LaunchMode.inAppWebView,
+                              try {
+                                await Supabase.instance.client.auth
+                                    .signInWithOAuth(
+                                      OAuthProvider.google,
+                                      redirectTo: 'ringolingo://login-callback',
+                                      authScreenLaunchMode:
+                                          LaunchMode.inAppWebView,
+                                    );
+                              } catch (erro) {
+                                if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(context.t.erroAbrirGoogle),
+                                      backgroundColor: Colors.redAccent,
+                                    ),
                                   );
-                            } catch (erro) {
-                              if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(context.t.erroAbrirGoogle),
-                                    backgroundColor: Colors.redAccent,
-                                  ),
-                                );
+                                }
                               }
-                            }
-                          },
-                          child: Ink(
-                            decoration: BoxDecoration(
-                              color: Color.fromARGB(15, 255, 255, 255),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border(
-                                bottom: BorderSide(width: 6, color: Cores.azul),
-                                left: BorderSide(width: 2, color: Cores.azul),
-                                right: BorderSide(width: 2, color: Cores.azul),
-                                top: BorderSide(width: 2, color: Cores.azul),
-                              ),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 10,
-                                horizontal: 20,
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.start,
-                                children: [
-                                  SvgPicture.asset(
-                                    "lib/assets/google-icon.svg",
-                                    height: 25,
+                            },
+                            child: Ink(
+                              decoration: BoxDecoration(
+                                color: Color.fromARGB(15, 255, 255, 255),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border(
+                                  bottom: BorderSide(
+                                    width: 6,
+                                    color: Cores.azul,
                                   ),
-                                  SizedBox(width: 40),
-                                  Flexible(
-                                    child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Text(
-                                        context.t.continuarGoogle,
-                                        style: TextStyle(
-                                          fontSize: 20,
-                                          fontWeight: FontWeight.bold,
+                                  left: BorderSide(width: 2, color: Cores.azul),
+                                  right: BorderSide(
+                                    width: 2,
+                                    color: Cores.azul,
+                                  ),
+                                  top: BorderSide(width: 2, color: Cores.azul),
+                                ),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 10,
+                                  horizontal: 20,
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.start,
+                                  children: [
+                                    SvgPicture.asset(
+                                      "lib/assets/google-icon.svg",
+                                      height: 25,
+                                    ),
+                                    SizedBox(width: 40),
+                                    Flexible(
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          context.t.continuarGoogle,
+                                          style: TextStyle(
+                                            fontSize: 20,
+                                            fontWeight: FontWeight.bold,
+                                          ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
                     SizedBox(
                       height: MediaQuery.of(context).size.height * 0.015,
                     ),
@@ -251,59 +260,6 @@ class _InicioPageState extends State<InicioPage> {
                                             255,
                                             255,
                                           ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    SizedBox(
-                      height: MediaQuery.of(context).size.height * 0.015,
-                    ),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 60,
-                      child: Material(
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(12),
-                          onTap: () {},
-                          child: Ink(
-                            decoration: BoxDecoration(
-                              color: Color.fromARGB(15, 255, 255, 255),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border(
-                                bottom: BorderSide(width: 6, color: Cores.azul),
-                                left: BorderSide(width: 2, color: Cores.azul),
-                                right: BorderSide(width: 2, color: Cores.azul),
-                                top: BorderSide(width: 2, color: Cores.azul),
-                              ),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 10,
-                                horizontal: 20,
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.start,
-                                children: [
-                                  SvgPicture.asset(
-                                    "lib/assets/facebook.svg",
-                                    height: 25,
-                                  ),
-                                  SizedBox(width: 40),
-                                  Flexible(
-                                    child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Text(
-                                        context.t.continuarFacebook,
-                                        style: TextStyle(
-                                          fontSize: 20,
-                                          fontWeight: FontWeight.bold,
                                         ),
                                       ),
                                     ),

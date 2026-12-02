@@ -9,7 +9,6 @@ import 'package:ringolingo/pages/chat_page.dart';
 import 'package:ringolingo/pages/level_up_page.dart';
 import 'package:ringolingo/pages/main_page.dart';
 import 'package:ringolingo/providers/auth_provider.dart';
-import 'package:ringolingo/services/analytics_service.dart';
 import 'package:ringolingo/services/api_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ringolingo/theme/cores.dart';
@@ -89,7 +88,6 @@ class _HomePageState extends State<HomePage> {
 
         setState(() => _ringos = personas);
       } else {
-        AnalyticsService.erroCarregarPersonas();
         setState(() => _erroRingos = true);
       }
     }
@@ -398,7 +396,6 @@ class _HomePageState extends State<HomePage> {
     final auth = AuthProvider();
     final token = auth.token;
     final nivelAnterior = auth.nivel ?? 1;
-    final streakAnterior = auth.streak ?? 0;
 
     if (token == null) {
       setState(() => _carregando = false);
@@ -415,10 +412,6 @@ class _HomePageState extends State<HomePage> {
     // O usuário pode ter saído da tela (ou a sessão expirou) enquanto carregava.
     if (!mounted) return;
 
-    const streaksMarcantes = [3, 7, 14, 30];
-    if (streaksMarcantes.contains(streak) && streak != streakAnterior) {
-      AnalyticsService.streakAtingido(streak);
-    }
     if (xpInfo != null) {
       final xpAnterior = auth.xpTotal ?? 0;
 
@@ -435,7 +428,6 @@ class _HomePageState extends State<HomePage> {
 
       // Lógica de Level Up
       if (xpInfo.nivel > nivelAnterior) {
-        AnalyticsService.nivelSubiu(xpInfo.nivel);
         Navigator.push(
           context,
           MaterialPageRoute(
@@ -819,7 +811,6 @@ class _HomePageState extends State<HomePage> {
                             excludeSemantics: true,
                             child: InkWell(
                               onTap: () {
-                                AnalyticsService.homePerfilAberto();
                                 MainPage.irPara(MainPage.perfil);
                               },
                               child: FotoPerfil(
@@ -952,9 +943,6 @@ class _HomePageState extends State<HomePage> {
 
                             return GestureDetector(
                               onTap: () {
-                                AnalyticsService.homeRingoAberto(
-                                  ringoRetomada.nome,
-                                );
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
@@ -1115,9 +1103,6 @@ class _HomePageState extends State<HomePage> {
                                   child: GestureDetector(
                                     onTap: desbloqueado
                                         ? () {
-                                            AnalyticsService.homeRingoAberto(
-                                              ringo.nome,
-                                            );
                                             Navigator.push(
                                               context,
                                               MaterialPageRoute(
@@ -1133,9 +1118,6 @@ class _HomePageState extends State<HomePage> {
                                             });
                                           }
                                         : () {
-                                            AnalyticsService.homeRingoBloqueadoClick(
-                                              ringo.nome,
-                                            );
                                             _mostrarDialogBloqueado(ringo);
                                           },
                                     child: Container(

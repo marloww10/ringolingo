@@ -147,6 +147,8 @@ class ApiService {
     required String nome,
     required String email,
     required String senha,
+    required bool aceitouTermos,
+    required bool tem13AnosOuMais,
   }) async {
     try {
       final response = await http
@@ -158,6 +160,8 @@ class ApiService {
               'email': email,
               'senha': senha,
               'confirmarSenha': senha,
+              'aceitouTermos': aceitouTermos,
+              'tem13AnosOuMais': tem13AnosOuMais,
             }),
           )
           .timeout(const Duration(seconds: 10));
@@ -180,6 +184,10 @@ class ApiService {
             ? t.nomeTamanho
             : mensagem.startsWith('E-mail')
             ? t.emailInvalido
+            : mensagem.startsWith('É preciso aceitar')
+            ? t.precisaAceitarTermos
+            : mensagem.contains('13 anos')
+            ? t.menorDe13
             : t.erroGenerico,
         dados: body['dados'],
       );
@@ -502,6 +510,64 @@ class ApiService {
       return r.statusCode == 200;
     } catch (_) {
       return false;
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // LGPD
+  // ------------------------------------------------------------------
+
+  /// Registra o aceite da versão atual dos Termos/Política. true = registrado.
+  static Future<bool> aceitarTermos(String token) async {
+    try {
+      final r = await http
+          .post(
+            Uri.parse('$baseUrl/Usuario/AceitarTermos'),
+            headers: _cabecalhos(token),
+            body: jsonEncode({'tem13AnosOuMais': true}),
+          )
+          .timeout(const Duration(seconds: 20));
+      verificarSessao(r);
+      return r.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Corrige o nome. Devolve null se deu certo, ou a mensagem de erro.
+  static Future<String?> atualizarNome(String token, String nome) async {
+    final t = Textos.atual;
+    try {
+      final r = await http
+          .put(
+            Uri.parse('$baseUrl/Usuario/Nome'),
+            headers: _cabecalhos(token),
+            body: jsonEncode({'nome': nome}),
+          )
+          .timeout(const Duration(seconds: 15));
+      verificarSessao(r);
+      if (r.statusCode == 200) return null;
+      final mensagem = (_json(r) is Map ? _json(r)['mensagem'] : null)?.toString() ?? '';
+      return mensagem.contains('em uso')
+          ? t.nomeEmUso
+          : mensagem.startsWith('O nome')
+          ? t.nomeTamanho
+          : t.erroGenerico;
+    } catch (_) {
+      return t.semConexao;
+    }
+  }
+
+  /// Tudo o que o servidor guarda sobre a pessoa, em JSON (texto). null = erro.
+  static Future<String?> baixarMeusDados(String token) async {
+    try {
+      final r = await http
+          .get(Uri.parse('$baseUrl/Usuario/MeusDados'), headers: _cabecalhos(token))
+          .timeout(const Duration(seconds: 30));
+      verificarSessao(r);
+      return r.statusCode == 200 ? utf8.decode(r.bodyBytes) : null;
+    } catch (_) {
+      return null;
     }
   }
 
