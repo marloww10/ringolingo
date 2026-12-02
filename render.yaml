@@ -1,0 +1,33 @@
+# Blueprint do Render: descreve o servidor do RingoLingo para o Render criar
+# sozinho (Render → New → Blueprint → escolher este repositório).
+# Os segredos NÃO ficam aqui: as variáveis com "sync: false" são preenchidas
+# no painel do Render na hora de criar. Passo a passo em DEPLOY.md.
+services:
+  - type: web
+    name: ringolingo            # vira https://ringolingo.onrender.com (o endereço padrão do app)
+    runtime: docker
+    plan: free
+    region: virginia            # a região do Render mais perto do Brasil
+    branch: dev                 # a branch que o time usa; troque se publicar a partir de outra
+    autoDeployTrigger: commit   # cada merge nessa branch publica de novo
+    dockerContext: ./backend
+    dockerfilePath: ./backend/dockerfile
+    healthCheckPath: /saude
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      # Banco Postgres (Neon). Ex.: postgresql://usuario:senha@host/banco?sslmode=require
+      - key: DATABASE_URL
+        sync: false
+      # Chave que assina os logins: aleatória, com 64+ caracteres (openssl rand -base64 64)
+      - key: AppSettings__Token
+        sync: false
+      # IA no formato da OpenAI (Groq)
+      - key: IA__Provedor
+        value: openai
+      - key: IA__BaseUrl
+        value: https://api.groq.com/openai/v1
+      - key: IA__Modelo
+        value: openai/gpt-oss-120b
+      - key: IA__ApiKey
+        sync: false
