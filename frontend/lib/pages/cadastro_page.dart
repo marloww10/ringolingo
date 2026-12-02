@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:ringolingo/widgets/botao_ringo.dart';
 import 'package:ringolingo/widgets/aceite_termos.dart';
 import 'package:ringolingo/utils/validacao.dart';
 import 'package:ringolingo/pages/language_selection_page.dart';
 import 'package:ringolingo/pages/teladecarregamento_page.dart';
 import 'package:ringolingo/providers/auth_provider.dart';
 import 'package:ringolingo/services/api_service.dart';
-import 'package:ringolingo/theme/cores.dart';
 import 'package:ringolingo/l10n/l10n.dart';
 
 class CadastroPage extends StatefulWidget {
@@ -158,74 +158,58 @@ class _CadastroPageState extends State<CadastroPage> {
                 SizedBox(
                   width: double.infinity,
                   height: 60,
-                  child: Material(
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: carregando
-                          ? null
-                          : () async {
-                              final erro = Validacao.cadastro(
-                                context.t,
-                                nome: _nomeController.text,
-                                email: _emailController.text,
-                                senha: _senhaController.text.trim(),
+                  child: BotaoRingo.contorno(
+                    onTap: carregando
+                        ? null
+                        : () async {
+                            final erro = Validacao.cadastro(
+                              context.t,
+                              nome: _nomeController.text,
+                              email: _emailController.text,
+                              senha: _senhaController.text.trim(),
+                            );
+                            if (erro != null) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(erro),
+                                  backgroundColor: Colors.redAccent,
+                                ),
                               );
-                              if (erro != null) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(erro),
-                                    backgroundColor: Colors.redAccent,
-                                  ),
-                                );
-                                return;
-                              }
-                              if (!_aceitouTermos || !_tem13Anos) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      context.t.precisaAceitarTermos,
-                                    ),
-                                    backgroundColor: Colors.redAccent,
-                                  ),
-                                );
-                                return;
-                              }
-                              if (_confirmarSenhaController.text !=
-                                  _senhaController.text) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(context.t.senhasDiferentes),
-                                    backgroundColor: Colors.redAccent,
-                                  ),
-                                );
-                                return;
-                              }
-                              await _cadastrar();
-                            },
-                      child: Ink(
-                        decoration: BoxDecoration(
-                          color: Color.fromARGB(15, 255, 255, 255),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border(
-                            bottom: BorderSide(width: 6, color: Cores.azul),
-                            left: BorderSide(width: 2, color: Cores.azul),
-                            right: BorderSide(width: 2, color: Cores.azul),
-                            top: BorderSide(width: 2, color: Cores.azul),
+                              return;
+                            }
+                            if (!_aceitouTermos || !_tem13Anos) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(context.t.precisaAceitarTermos),
+                                  backgroundColor: Colors.redAccent,
+                                ),
+                              );
+                              return;
+                            }
+                            if (_confirmarSenhaController.text !=
+                                _senhaController.text) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(context.t.senhasDiferentes),
+                                  backgroundColor: Colors.redAccent,
+                                ),
+                              );
+                              return;
+                            }
+                            await _cadastrar();
+                          },
+                    padding: EdgeInsets.zero,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          context.t.cadastrar,
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
                           ),
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              context.t.cadastrar,
-                              style: TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                      ],
                     ),
                   ),
                 ),

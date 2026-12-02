@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:ringolingo/widgets/botao_ringo.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:ringolingo/widgets/aceite_termos.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -137,7 +138,7 @@ class _PerfilPageState extends State<PerfilPage> {
   Widget _opcaoRingo(RingoModel ringo, int nivel, BuildContext dialogContext) {
     final desbloqueado = nivel >= ringo.nivelNecessario;
     final selecionado = AuthProvider().fotoUrl == ringo.imagemUrl;
-    return GestureDetector(
+    return ToqueComEscala(
       onTap: desbloqueado
           ? () => _salvarFoto(ringo.imagemUrl, dialogContext)
           : () => ScaffoldMessenger.of(context).showSnackBar(
@@ -223,7 +224,7 @@ class _PerfilPageState extends State<PerfilPage> {
                 ),
                 child: Column(
                   children: [
-                    GestureDetector(
+                    ToqueComEscala(
                       onTap: () {
                         _editarFoto(context);
                       },
@@ -292,7 +293,7 @@ class _PerfilPageState extends State<PerfilPage> {
                   const SizedBox(height: 10),
 
                   // Minhas correções
-                  GestureDetector(
+                  ToqueComEscala(
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => const CorrecoesPage()),
                     ),
@@ -310,7 +311,7 @@ class _PerfilPageState extends State<PerfilPage> {
                   const SizedBox(height: 10),
 
                   // Conquistas
-                  GestureDetector(
+                  ToqueComEscala(
                     onTap: () async {
                       MainPage.irPara(MainPage.conquistas);
                     },
@@ -328,7 +329,7 @@ class _PerfilPageState extends State<PerfilPage> {
                   const SizedBox(height: 10),
 
                   // Ranking
-                  GestureDetector(
+                  ToqueComEscala(
                     onTap: () => MainPage.irPara(MainPage.ranking),
                     child: _itemCard(
                       icon: Icons.leaderboard_rounded,
@@ -395,7 +396,7 @@ class _PerfilPageState extends State<PerfilPage> {
                   const SizedBox(height: 10),
 
                   // Idiomas
-                  GestureDetector(
+                  ToqueComEscala(
                     onTap: () async {
                       Navigator.of(context).push(
                         MaterialPageRoute(
@@ -420,7 +421,7 @@ class _PerfilPageState extends State<PerfilPage> {
                   const SizedBox(height: 10),
 
                   // Quem somos
-                  GestureDetector(
+                  ToqueComEscala(
                     onTap: () async {
                       Navigator.of(context).push(
                         MaterialPageRoute(
@@ -442,7 +443,7 @@ class _PerfilPageState extends State<PerfilPage> {
 
                   const SizedBox(height: 10),
                   // Política de privacidade (Google Play / LGPD)
-                  GestureDetector(
+                  ToqueComEscala(
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (_) => const PrivacidadePage(),
@@ -461,7 +462,7 @@ class _PerfilPageState extends State<PerfilPage> {
                   ),
                   // Termos de uso e direitos da LGPD (corrigir e baixar os dados)
                   const SizedBox(height: 10),
-                  GestureDetector(
+                  ToqueComEscala(
                     onTap: () => abrirPaginaLegal('termos.html'),
                     child: _itemCard(
                       icon: Icons.description_outlined,
@@ -475,7 +476,7 @@ class _PerfilPageState extends State<PerfilPage> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  GestureDetector(
+                  ToqueComEscala(
                     onTap: _editarNome,
                     child: _itemCard(
                       icon: Icons.edit_outlined,
@@ -489,7 +490,7 @@ class _PerfilPageState extends State<PerfilPage> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  GestureDetector(
+                  ToqueComEscala(
                     onTap: _baixarMeusDados,
                     child: _itemCard(
                       icon: Icons.download_outlined,
@@ -508,86 +509,62 @@ class _PerfilPageState extends State<PerfilPage> {
                   SizedBox(
                     width: double.infinity,
                     height: 60,
-                    child: Material(
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: () {
-                          showDialog(
-                            context: context,
-                            builder: (BuildContext dialogContext) {
-                              return AlertDialog(
-                                title: Text(context.t.sairDoAplicativo),
-                                content: Text(context.t.certezaSairConta),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(15),
+                    child: BotaoRingo(
+                      onTap: () {
+                        showDialog(
+                          context: context,
+                          builder: (BuildContext dialogContext) {
+                            return AlertDialog(
+                              title: Text(context.t.sairDoAplicativo),
+                              content: Text(context.t.certezaSairConta),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(15),
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () {
+                                    Navigator.pop(dialogContext);
+                                  },
+                                  child: Text(
+                                    context.t.naoContinuar,
+                                    style: TextStyle(
+                                      color: context.corTextoForte,
+                                    ),
+                                  ),
                                 ),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () {
-                                      Navigator.pop(dialogContext);
-                                    },
-                                    child: Text(
-                                      context.t.naoContinuar,
-                                      style: TextStyle(
-                                        color: context.corTextoForte,
-                                      ),
+                                TextButton(
+                                  onPressed: () async {
+                                    Navigator.pop(dialogContext);
+                                    // Desloga também do Google/Supabase.
+                                    await SessaoService.sair();
+                                  },
+                                  child: Text(
+                                    context.t.simQueroSair,
+                                    style: TextStyle(
+                                      color: Colors.redAccent,
+                                      fontWeight: FontWeight.bold,
                                     ),
                                   ),
-                                  TextButton(
-                                    onPressed: () async {
-                                      Navigator.pop(dialogContext);
-                                      // Desloga também do Google/Supabase.
-                                      await SessaoService.sair();
-                                    },
-                                    child: Text(
-                                      context.t.simQueroSair,
-                                      style: TextStyle(
-                                        color: Colors.redAccent,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              );
-                            },
-                          );
-                        },
-                        child: Ink(
-                          decoration: BoxDecoration(
-                            color: const Color.fromARGB(15, 255, 255, 255),
-                            borderRadius: BorderRadius.circular(12),
-                            border: const Border(
-                              bottom: BorderSide(
-                                width: 6,
-                                color: Colors.redAccent,
-                              ),
-                              left: BorderSide(
-                                width: 2,
-                                color: Colors.redAccent,
-                              ),
-                              right: BorderSide(
-                                width: 2,
-                                color: Colors.redAccent,
-                              ),
-                              top: BorderSide(
-                                width: 2,
-                                color: Colors.redAccent,
-                              ),
+                                ),
+                              ],
+                            );
+                          },
+                        );
+                      },
+                      cor: const Color.fromARGB(15, 255, 255, 255),
+                      corBorda: Colors.redAccent,
+                      padding: EdgeInsets.zero,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            context.t.sair,
+                            style: GoogleFonts.poppins(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
                             ),
                           ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                context.t.sair,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                        ],
                       ),
                     ),
                   ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ringolingo/widgets/botao_ringo.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lottie/lottie.dart';
 import 'package:confetti/confetti.dart';
@@ -55,7 +56,10 @@ class _LevelUpPageState extends State<LevelUpPage> {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    context.t.levelUpTexto('${widget.novoNivel}', context.t.idiomaPraticado),
+                    context.t.levelUpTexto(
+                      '${widget.novoNivel}',
+                      context.t.idiomaPraticado,
+                    ),
                     textAlign: TextAlign.center,
                     style: GoogleFonts.poppins(
                       fontSize: 16,
@@ -72,48 +76,25 @@ class _LevelUpPageState extends State<LevelUpPage> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  Material(
-                    child: InkWell(
-                      onTap: () => Navigator.pop(context),
-                      borderRadius: BorderRadius.circular(12),
-                      child: Ink(
-                        decoration: BoxDecoration(
-                          color: Color.fromARGB(15, 255, 255, 255),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border(
-                            bottom: BorderSide(
-                              width: 6,
-                              color: Cores.azul,
+                  BotaoRingo.contorno(
+                    onTap: () => Navigator.pop(context),
+                    padding: EdgeInsets.zero,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 10,
+                        horizontal: 20,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            context.t.continuar,
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
                             ),
-                            left: BorderSide(
-                              width: 2,
-                              color: Cores.azul,
-                            ),
-                            right: BorderSide(
-                              width: 2,
-                              color: Cores.azul,
-                            ),
-                            top: BorderSide(width: 2, color: Cores.azul),
                           ),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 10,
-                            horizontal: 20,
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                context.t.continuar,
-                                style: TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                        ],
                       ),
                     ),
                   ),

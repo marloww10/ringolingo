@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ringolingo/services/vibracao.dart';
 import 'package:flutter/services.dart';
 import 'package:ringolingo/pages/conquista_page.dart';
 import 'package:ringolingo/pages/home_page.dart';
@@ -199,7 +200,7 @@ class _BarraNavegacao extends StatelessWidget {
                   item: itens[i],
                   selecionado: i == selecionada,
                   aoTocar: () {
-                    if (i != selecionada) HapticFeedback.selectionClick();
+                    if (i != selecionada) Vibracao.selecao();
                     aoTocar(i);
                   },
                 ),

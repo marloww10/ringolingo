@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ringolingo/widgets/botao_ringo.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:ringolingo/providers/auth_provider.dart';
@@ -386,7 +387,7 @@ class _RankingPageState extends State<RankingPage> {
                             children: List.generate(_tabs.length, (i) {
                               final selected = i == _tabIndex;
                               return Expanded(
-                                child: GestureDetector(
+                                child: ToqueComEscala(
                                   onTap: () {
                                     if (_tabIndex != i) {
                                       setState(() => _tabIndex = i);

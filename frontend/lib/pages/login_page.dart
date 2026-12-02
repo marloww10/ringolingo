@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:ringolingo/widgets/botao_ringo.dart';
 import 'package:ringolingo/pages/termos_page.dart';
 import 'package:ringolingo/utils/plataforma.dart';
 import 'package:flutter_svg/svg.dart';
@@ -147,51 +148,20 @@ class _LoginPageState extends State<LoginPage> {
                         SizedBox(
                           width: double.infinity,
                           height: 60,
-                          child: Material(
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(12),
-                              onTap: carregando ? null : _fazerLogin,
-                              child: Ink(
-                                decoration: BoxDecoration(
-                                  color: const Color.fromARGB(
-                                    15,
-                                    255,
-                                    255,
-                                    255,
-                                  ),
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: const Border(
-                                    bottom: BorderSide(
-                                      width: 6,
-                                      color: Cores.azul,
-                                    ),
-                                    left: BorderSide(
-                                      width: 2,
-                                      color: Cores.azul,
-                                    ),
-                                    right: BorderSide(
-                                      width: 2,
-                                      color: Cores.azul,
-                                    ),
-                                    top: BorderSide(
-                                      width: 2,
-                                      color: Cores.azul,
-                                    ),
+                          child: BotaoRingo.contorno(
+                            onTap: carregando ? null : _fazerLogin,
+                            padding: EdgeInsets.zero,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  context.t.entrar,
+                                  style: TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Text(
-                                      context.t.entrar,
-                                      style: TextStyle(
-                                        fontSize: 20,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
+                              ],
                             ),
                           ),
                         ),
@@ -230,88 +200,59 @@ class _LoginPageState extends State<LoginPage> {
                             ],
                           ),
                           SizedBox(height: 45),
-                          Material(
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(12),
-                              onTap: () async {
-                                // O carregamento só aparece quando o Google devolver o
-                                // login (ver LoginSocialService).
-                                LoginSocialService.acordarServidor();
+                          BotaoRingo.contorno(
+                            onTap: () async {
+                              // O carregamento só aparece quando o Google devolver o
+                              // login (ver LoginSocialService).
+                              LoginSocialService.acordarServidor();
 
-                                try {
-                                  await Supabase.instance.client.auth
-                                      .signInWithOAuth(
-                                        OAuthProvider.google,
-                                        redirectTo:
-                                            'ringolingo://login-callback',
-                                        authScreenLaunchMode:
-                                            LaunchMode.inAppWebView,
-                                      );
-                                } catch (erro) {
-                                  if (mounted) {
-                                    setState(() => carregando = false);
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          context.t.erroAbrirGoogle,
-                                        ),
-                                        backgroundColor: Colors.redAccent,
-                                      ),
+                              try {
+                                await Supabase.instance.client.auth
+                                    .signInWithOAuth(
+                                      OAuthProvider.google,
+                                      redirectTo: 'ringolingo://login-callback',
+                                      authScreenLaunchMode:
+                                          LaunchMode.inAppWebView,
                                     );
-                                  }
+                              } catch (erro) {
+                                if (mounted) {
+                                  setState(() => carregando = false);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(context.t.erroAbrirGoogle),
+                                      backgroundColor: Colors.redAccent,
+                                    ),
+                                  );
                                 }
-                              },
-                              child: Ink(
-                                decoration: BoxDecoration(
-                                  color: Color.fromARGB(15, 255, 255, 255),
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border(
-                                    bottom: BorderSide(
-                                      width: 6,
-                                      color: Cores.azul,
-                                    ),
-                                    left: BorderSide(
-                                      width: 2,
-                                      color: Cores.azul,
-                                    ),
-                                    right: BorderSide(
-                                      width: 2,
-                                      color: Cores.azul,
-                                    ),
-                                    top: BorderSide(
-                                      width: 2,
-                                      color: Cores.azul,
-                                    ),
+                              }
+                            },
+                            padding: EdgeInsets.zero,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 10,
+                                horizontal: 20,
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.start,
+                                children: [
+                                  SvgPicture.asset(
+                                    "lib/assets/google-icon.svg",
+                                    height: 25,
                                   ),
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 10,
-                                    horizontal: 20,
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.start,
-                                    children: [
-                                      SvgPicture.asset(
-                                        "lib/assets/google-icon.svg",
-                                        height: 25,
-                                      ),
-                                      SizedBox(width: 40),
-                                      Flexible(
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Text(
-                                            context.t.continuarGoogle,
-                                            style: TextStyle(
-                                              fontSize: 20,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                          ),
+                                  SizedBox(width: 40),
+                                  Flexible(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        context.t.continuarGoogle,
+                                        style: TextStyle(
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.bold,
                                         ),
                                       ),
-                                    ],
+                                    ),
                                   ),
-                                ),
+                                ],
                               ),
                             ),
                           ),

@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:ringolingo/widgets/botao_ringo.dart';
 import 'package:ringolingo/utils/plataforma.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/svg.dart';
@@ -116,78 +117,58 @@ class _InicioPageState extends State<InicioPage> {
                       SizedBox(
                         width: double.infinity,
                         height: 60,
-                        child: Material(
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(12),
-                            onTap: () async {
-                              // O carregamento só aparece quando o Google
-                              // devolver o login (ver LoginSocialService).
-                              LoginSocialService.acordarServidor();
+                        child: BotaoRingo.contorno(
+                          onTap: () async {
+                            // O carregamento só aparece quando o Google
+                            // devolver o login (ver LoginSocialService).
+                            LoginSocialService.acordarServidor();
 
-                              try {
-                                await Supabase.instance.client.auth
-                                    .signInWithOAuth(
-                                      OAuthProvider.google,
-                                      redirectTo: 'ringolingo://login-callback',
-                                      authScreenLaunchMode:
-                                          LaunchMode.inAppWebView,
-                                    );
-                              } catch (erro) {
-                                if (mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(context.t.erroAbrirGoogle),
-                                      backgroundColor: Colors.redAccent,
-                                    ),
+                            try {
+                              await Supabase.instance.client.auth
+                                  .signInWithOAuth(
+                                    OAuthProvider.google,
+                                    redirectTo: 'ringolingo://login-callback',
+                                    authScreenLaunchMode:
+                                        LaunchMode.inAppWebView,
                                   );
-                                }
+                            } catch (erro) {
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(context.t.erroAbrirGoogle),
+                                    backgroundColor: Colors.redAccent,
+                                  ),
+                                );
                               }
-                            },
-                            child: Ink(
-                              decoration: BoxDecoration(
-                                color: Color.fromARGB(15, 255, 255, 255),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border(
-                                  bottom: BorderSide(
-                                    width: 6,
-                                    color: Cores.azul,
-                                  ),
-                                  left: BorderSide(width: 2, color: Cores.azul),
-                                  right: BorderSide(
-                                    width: 2,
-                                    color: Cores.azul,
-                                  ),
-                                  top: BorderSide(width: 2, color: Cores.azul),
+                            }
+                          },
+                          padding: EdgeInsets.zero,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 10,
+                              horizontal: 20,
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.start,
+                              children: [
+                                SvgPicture.asset(
+                                  "lib/assets/google-icon.svg",
+                                  height: 25,
                                 ),
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 10,
-                                  horizontal: 20,
-                                ),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.start,
-                                  children: [
-                                    SvgPicture.asset(
-                                      "lib/assets/google-icon.svg",
-                                      height: 25,
-                                    ),
-                                    SizedBox(width: 40),
-                                    Flexible(
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: Text(
-                                          context.t.continuarGoogle,
-                                          style: TextStyle(
-                                            fontSize: 20,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
+                                SizedBox(width: 40),
+                                Flexible(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      context.t.continuarGoogle,
+                                      style: TextStyle(
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.bold,
                                       ),
                                     ),
-                                  ],
+                                  ),
                                 ),
-                              ),
+                              ],
                             ),
                           ),
                         ),
@@ -198,75 +179,46 @@ class _InicioPageState extends State<InicioPage> {
                     SizedBox(
                       width: double.infinity,
                       height: 60,
-                      child: Material(
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(12),
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => LoginPage(),
-                              ),
-                            );
-                          },
-                          child: Ink(
-                            decoration: BoxDecoration(
-                              color: Cores.azul,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border(
-                                bottom: BorderSide(
-                                  width: 6,
-                                  color: Cores.azulEscuro,
-                                ),
-                                left: BorderSide(
-                                  width: 2,
-                                  color: Cores.azulEscuro,
-                                ),
-                                right: BorderSide(
-                                  width: 2,
-                                  color: Cores.azulEscuro,
-                                ),
-                                top: BorderSide(
-                                  width: 2,
-                                  color: Cores.azulEscuro,
-                                ),
-                              ),
+                      child: BotaoRingo(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => LoginPage(),
                             ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 10,
-                                horizontal: 20,
+                          );
+                        },
+                        cor: Cores.azul,
+                        corBorda: Cores.azulEscuro,
+                        padding: EdgeInsets.zero,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 10,
+                            horizontal: 20,
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.email,
+                                size: 25,
+                                color: Color.fromARGB(255, 255, 255, 255),
                               ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.start,
-                                children: [
-                                  Icon(
-                                    Icons.email,
-                                    size: 25,
-                                    color: Color.fromARGB(255, 255, 255, 255),
-                                  ),
-                                  SizedBox(width: 40),
-                                  Flexible(
-                                    child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Text(
-                                        context.t.continuarEmail,
-                                        style: TextStyle(
-                                          fontSize: 20,
-                                          fontWeight: FontWeight.bold,
-                                          color: Color.fromARGB(
-                                            255,
-                                            255,
-                                            255,
-                                            255,
-                                          ),
-                                        ),
-                                      ),
+                              SizedBox(width: 40),
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    context.t.continuarEmail,
+                                    style: TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.bold,
+                                      color: Color.fromARGB(255, 255, 255, 255),
                                     ),
                                   ),
-                                ],
+                                ),
                               ),
-                            ),
+                            ],
                           ),
                         ),
                       ),

@@ -7,6 +7,7 @@ import 'package:ringolingo/services/api_service.dart';
 import 'package:ringolingo/services/sessao_service.dart';
 import 'package:ringolingo/theme/cores.dart';
 import 'package:ringolingo/widgets/aceite_termos.dart';
+import 'package:ringolingo/widgets/botao_ringo.dart';
 
 /// Primeira tela depois do login: a de aceite, se a pessoa ainda não aceitou
 /// a versão atual dos Termos/Política (conta antiga, login com Google ou
@@ -90,21 +91,17 @@ class _TermosPageState extends State<TermosPage> {
               aoMudarIdade: (v) => setState(() => _tem13Anos = v),
             ),
             const SizedBox(height: 16),
-            SizedBox(
-              height: 52,
-              child: FilledButton(
-                onPressed: _enviando ? null : _aceitar,
-                style: FilledButton.styleFrom(backgroundColor: Cores.azul),
-                child: _enviando
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : Text(t.aceitarEContinuar),
+            BotaoRingo(
+              onTap: _aceitar,
+              carregando: _enviando,
+              altura: 56,
+              child: Text(
+                t.aceitarEContinuar,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
             const SizedBox(height: 8),
