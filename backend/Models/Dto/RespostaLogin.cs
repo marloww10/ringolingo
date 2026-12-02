@@ -11,6 +11,8 @@
         public string? FotoUrl { get; set; }
         public string IdiomaAprendizado { get; set; } = "en";
         public string IdiomaNativo { get; set; } = "pt";
+        /// <summary>true = o app precisa mostrar os Termos/Política para a pessoa aceitar.</summary>
+        public bool TermosPendentes { get; set; }
 
     }
 }

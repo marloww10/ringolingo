@@ -122,6 +122,71 @@ namespace Ringolingo.Controllers
         }
 
         // ------------------------------------------------------------------
+        // LGPD: aceite dos termos, acesso aos dados e correção do nome
+        // ------------------------------------------------------------------
+
+        /// <summary>Registra o aceite dos Termos de Uso e da Política de Privacidade (versão atual).</summary>
+        [Authorize]
+        [HttpPost("AceitarTermos")]
+        public async Task<IActionResult> AceitarTermos([FromBody] AceitarTermosDto dto)
+        {
+            var usuarioIdClaim = User.FindFirst("UserId");
+            if (usuarioIdClaim == null) return Unauthorized();
+            var usuario = await _context.Usuarios.FindAsync(int.Parse(usuarioIdClaim.Value));
+            if (usuario == null) return Unauthorized();
+
+            if (!dto.Tem13AnosOuMais)
+                return BadRequest(new { mensagem = $"O RingoLingo é para quem tem {Lgpd.IdadeMinima} anos ou mais." });
+
+            Lgpd.RegistrarAceite(usuario);
+            await _context.SaveChangesAsync();
+            return Ok(new { versao = Lgpd.VersaoTermos, aceitoEm = usuario.TermosAceitosEm });
+        }
+
+        /// <summary>
+        /// Tudo o que guardamos sobre a pessoa, num arquivo JSON (direito de
+        /// acesso e portabilidade, art. 18 da LGPD).
+        /// </summary>
+        [Authorize]
+        [HttpGet("MeusDados")]
+        [EnableRateLimiting("dados")]
+        public async Task<IActionResult> MeusDados()
+        {
+            var usuarioIdClaim = User.FindFirst("UserId");
+            if (usuarioIdClaim == null) return Unauthorized();
+
+            var dados = await Lgpd.MeusDados(_context, int.Parse(usuarioIdClaim.Value));
+            if (dados == null) return Unauthorized();
+
+            Response.Headers.ContentDisposition = "attachment; filename=\"meus-dados-ringolingo.json\"";
+            return Ok(dados);
+        }
+
+        /// <summary>Corrige o nome (direito de correção, art. 18 da LGPD).</summary>
+        [Authorize]
+        [HttpPut("Nome")]
+        public async Task<IActionResult> AtualizarNome([FromBody] AtualizarNomeDto dto)
+        {
+            var usuarioIdClaim = User.FindFirst("UserId");
+            if (usuarioIdClaim == null) return Unauthorized();
+            var usuarioId = int.Parse(usuarioIdClaim.Value);
+            var usuario = await _context.Usuarios.FindAsync(usuarioId);
+            if (usuario == null) return Unauthorized();
+
+            var nome = Seguranca.NormalizarNome(dto.Nome);
+            if (nome.Length < Seguranca.NomeMinimo || nome.Length > Seguranca.NomeMaximo)
+                return BadRequest(new { mensagem = $"O nome deve ter entre {Seguranca.NomeMinimo} e {Seguranca.NomeMaximo} caracteres." });
+
+            var minusculo = nome.ToLower();
+            if (await _context.Usuarios.AnyAsync(u => u.Id != usuarioId && u.Nome.ToLower() == minusculo))
+                return BadRequest(new { mensagem = "Esse nome já está em uso." });
+
+            usuario.Nome = nome;
+            await _context.SaveChangesAsync();
+            return Ok(new { nome });
+        }
+
+        // ------------------------------------------------------------------
         // Resumo semanal
         // ------------------------------------------------------------------
 

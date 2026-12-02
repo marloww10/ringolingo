@@ -96,6 +96,16 @@ namespace Ringolingo
                             Window = TimeSpan.FromHours(1),
                             QueueLimit = 0,
                         }));
+                // Baixar "meus dados" (LGPD): pacote grande, poucas vezes por hora.
+                options.AddPolicy("dados", http =>
+                    RateLimitPartition.GetFixedWindowLimiter(
+                        http.User.FindFirst("UserId")?.Value ?? http.Connection.RemoteIpAddress?.ToString() ?? "anonimo",
+                        _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = 5,
+                            Window = TimeSpan.FromHours(1),
+                            QueueLimit = 0,
+                        }));
                 // Teto geral por usuário (ou IP) para qualquer rota.
                 options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(http =>
                     RateLimitPartition.GetFixedWindowLimiter(
@@ -229,6 +239,12 @@ namespace Ringolingo
                 db.Database.ExecuteSqlRaw(
                     @"ALTER TABLE ""Sessaos"" ADD COLUMN IF NOT EXISTS ""CenaConcluida"" boolean NOT NULL DEFAULT false;");
 
+                // LGPD: quando e qual versão dos termos cada pessoa aceitou.
+                db.Database.ExecuteSqlRaw(
+                    @"ALTER TABLE ""Usuarios"" ADD COLUMN IF NOT EXISTS ""TermosAceitosEm"" timestamp without time zone NULL;");
+                db.Database.ExecuteSqlRaw(
+                    @"ALTER TABLE ""Usuarios"" ADD COLUMN IF NOT EXISTS ""VersaoTermos"" text NULL;");
+
                 // Tabelas novas (denúncias e amizades) num banco que já existia.
                 db.Database.ExecuteSqlRaw(
                     @"CREATE TABLE IF NOT EXISTS ""Denuncias"" (
@@ -265,6 +281,17 @@ namespace Ringolingo
                     {
                         Console.WriteLine($"[aviso] ajuste do banco não aplicado ({ex.Message.Split('\n')[0]}): {sql.Trim().Split('\n')[0]}");
                     }
+                }
+
+                // LGPD: apaga o que passou do prazo de guarda (denúncias com mais de 180 dias).
+                try
+                {
+                    var apagadas = Lgpd.ApagarDadosVencidos(db).GetAwaiter().GetResult();
+                    if (apagadas > 0) Console.WriteLine($"[lgpd] {apagadas} denúncia(s) vencida(s) apagada(s).");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("[aviso] limpeza de dados vencidos não rodou: " + ex.Message);
                 }
 
                 // Classifica as mensagens antigas (de antes da coluna existir)
