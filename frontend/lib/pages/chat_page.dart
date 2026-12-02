@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:ringolingo/widgets/celebracoes.dart';
@@ -339,18 +340,30 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
         padding: const EdgeInsets.only(top: 6),
         child: Row(
           children: [
-            Icon(
-              feito
-                  ? Icons.check_circle_rounded
-                  : eAtual
-                  ? Icons.radio_button_checked_rounded
-                  : Icons.radio_button_unchecked_rounded,
-              size: 18,
-              color: feito
-                  ? Colors.green
-                  : eAtual
-                  ? Cores.azul
-                  : context.corTextoSuave,
+            // O "check" entra com um pulo quando o passo é concluído.
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 400),
+              transitionBuilder: (filho, animacao) => ScaleTransition(
+                scale: CurvedAnimation(
+                  parent: animacao,
+                  curve: Curves.easeOutBack,
+                ),
+                child: filho,
+              ),
+              child: Icon(
+                feito
+                    ? Icons.check_circle_rounded
+                    : eAtual
+                    ? Icons.radio_button_checked_rounded
+                    : Icons.radio_button_unchecked_rounded,
+                key: ValueKey('$n-$feito-$eAtual'),
+                size: 18,
+                color: feito
+                    ? Colors.green
+                    : eAtual
+                    ? Cores.azul
+                    : context.corTextoSuave,
+              ),
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -384,9 +397,12 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
           Row(
             children: [
               // Progresso: um traço por passo.
+              // Ao concluir um passo, o traço cresce e fica verde.
               for (var n = 1; n <= cena.passos; n++)
-                Container(
-                  width: 18,
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 450),
+                  curve: Curves.easeOutBack,
+                  width: _passosFeitos.contains(n) ? 26 : 18,
                   height: 5,
                   margin: const EdgeInsets.only(right: 4),
                   decoration: BoxDecoration(
@@ -1128,6 +1144,8 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
     if (msgRingo['erro'] != true) {
       final partes = msgRingo['partes'] as Map;
       final temCorrecao = (partes['correction'] ?? '').toString().isNotEmpty;
+      // Acertou a frase: o Ringo dá um pulinho de alegria.
+      msgRingo['comemorar'] = !temCorrecao;
       SomService.tocar(temCorrecao ? Som.correcao : Som.resposta);
 
       // O que esta mensagem trouxe (servidor novo); sem isso, +10 XP.
@@ -1415,6 +1433,10 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
         final isUsuario = msg['remetente'] == 'usuario';
         return _BolhaAnimada(
           key: ValueKey(msg['chave']),
+          // Só as mensagens desta conversa entram animadas; o histórico
+          // (que já tem id do servidor) aparece direto ao rolar.
+          animar: msg['id'] == null,
+          doUsuario: isUsuario,
           child: isUsuario ? _bolhaMensagem(msg) : _bolhaRingo(msg),
         );
       },
@@ -1590,10 +1612,13 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          CircleAvatar(
-            backgroundImage: NetworkImage(_avatarUrl),
-            onBackgroundImageError: (_, _) {},
-            radius: 16,
+          _AvatarQuePula(
+            pular: msg['comemorar'] == true,
+            child: CircleAvatar(
+              backgroundImage: NetworkImage(_avatarUrl),
+              onBackgroundImageError: (_, _) {},
+              radius: 16,
+            ),
           ),
           const SizedBox(width: 8),
           Flexible(
@@ -1959,9 +1984,19 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
   }
 }
 
+/// Bolha que entra com uma mola: cresce a partir do canto de quem falou,
+/// sobe um pouco e aparece. Sem animação se [animar] for falso ou se o
+/// celular pedir para reduzir movimento.
 class _BolhaAnimada extends StatefulWidget {
   final Widget child;
-  const _BolhaAnimada({super.key, required this.child});
+  final bool animar;
+  final bool doUsuario;
+  const _BolhaAnimada({
+    super.key,
+    required this.child,
+    this.animar = true,
+    this.doUsuario = false,
+  });
 
   @override
   State<_BolhaAnimada> createState() => _BolhaAnimadaState();
@@ -1969,26 +2004,20 @@ class _BolhaAnimada extends StatefulWidget {
 
 class _BolhaAnimadaState extends State<_BolhaAnimada>
     with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _opacity;
-  late Animation<Offset> _slide;
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 420),
+  );
 
   @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 350),
-    );
-    _opacity = Tween(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
-    _slide = Tween(
-      begin: const Offset(0, 0.15),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
-    _controller.forward();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final semAnimacao = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (!widget.animar || semAnimacao) {
+      _controller.value = 1;
+    } else if (_controller.status == AnimationStatus.dismissed) {
+      _controller.forward();
+    }
   }
 
   @override
@@ -1999,9 +2028,26 @@ class _BolhaAnimadaState extends State<_BolhaAnimada>
 
   @override
   Widget build(BuildContext context) {
+    final mola = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeOutBack,
+    );
+    final suave = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
     return FadeTransition(
-      opacity: _opacity,
-      child: SlideTransition(position: _slide, child: widget.child),
+      opacity: suave,
+      child: SlideTransition(
+        position: Tween(
+          begin: const Offset(0, 0.25),
+          end: Offset.zero,
+        ).animate(suave),
+        child: ScaleTransition(
+          scale: Tween(begin: 0.85, end: 1.0).animate(mola),
+          alignment: widget.doUsuario
+              ? Alignment.bottomRight
+              : Alignment.bottomLeft,
+          child: widget.child,
+        ),
+      ),
     );
   }
 }
@@ -2079,6 +2125,7 @@ class _BotaoIcone extends StatelessWidget {
   }
 }
 
+/// Um dos três pontinhos do "digitando": pulam em onda, um depois do outro.
 class _PontoDigitando extends StatefulWidget {
   final Duration delay;
   const _PontoDigitando({required this.delay});
@@ -2089,23 +2136,65 @@ class _PontoDigitando extends StatefulWidget {
 
 class _PontoDigitandoState extends State<_PontoDigitando>
     with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _animation;
+  static const _ciclo = Duration(milliseconds: 1100);
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: _ciclo,
+  )..repeat();
 
   @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 600),
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final semAnimacao = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final fase = widget.delay.inMilliseconds / _ciclo.inMilliseconds;
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        // Cada ponto pula na sua vez (primeira metade do ciclo) e descansa.
+        final t = (_controller.value - fase) % 1.0;
+        final pulo = semAnimacao || t > 0.5 ? 0.0 : math.sin(t * 2 * math.pi);
+        return Transform.translate(
+          offset: Offset(0, -5 * pulo),
+          child: Opacity(opacity: 0.45 + 0.55 * pulo, child: child),
+        );
+      },
+      child: const CircleAvatar(radius: 4, backgroundColor: Cores.azul),
     );
-    _animation = Tween<double>(
-      begin: 0.3,
-      end: 1.0,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
-    Future.delayed(widget.delay, () {
-      if (mounted) _controller.repeat(reverse: true);
-    });
+  }
+}
+
+/// Avatar do Ringo que dá um pulinho (com uma leve girada) quando a frase
+/// da pessoa veio certa. Pula uma vez só, quando a bolha aparece.
+class _AvatarQuePula extends StatefulWidget {
+  final bool pular;
+  final Widget child;
+  const _AvatarQuePula({required this.pular, required this.child});
+
+  @override
+  State<_AvatarQuePula> createState() => _AvatarQuePulaState();
+}
+
+class _AvatarQuePulaState extends State<_AvatarQuePula>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 700),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final semAnimacao = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (widget.pular &&
+        !semAnimacao &&
+        _controller.status == AnimationStatus.dismissed) {
+      _controller.forward();
+    }
   }
 
   @override
@@ -2117,13 +2206,19 @@ class _PontoDigitandoState extends State<_PontoDigitando>
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: _animation,
+      animation: _controller,
       builder: (context, child) {
-        return Opacity(
-          opacity: _animation.value,
-          child: const CircleAvatar(radius: 4, backgroundColor: Cores.azul),
+        // Dois pulinhos: um maior e um menor.
+        final t = _controller.value;
+        final pulo = t < 0.6
+            ? math.sin(t / 0.6 * math.pi)
+            : 0.4 * math.sin((t - 0.6) / 0.4 * math.pi);
+        return Transform.translate(
+          offset: Offset(0, -10 * pulo),
+          child: Transform.rotate(angle: 0.12 * pulo, child: child),
         );
       },
+      child: widget.child,
     );
   }
 }

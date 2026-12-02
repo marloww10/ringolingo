@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:ringolingo/pages/termos_page.dart';
@@ -156,6 +157,18 @@ class MyApp extends StatelessWidget {
     final escuro = brilho == Brightness.dark;
     return ThemeData(
       brightness: brilho,
+      // Telas entram deslizando e esmaecendo; no iPhone, o padrão do iOS
+      // (com o gesto de voltar arrastando).
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.fuchsia: FadeForwardsPageTransitionsBuilder(),
+        },
+      ),
       textTheme: TextTheme(
         bodyLarge: GoogleFonts.nunito(),
         bodyMedium: GoogleFonts.nunito(),
