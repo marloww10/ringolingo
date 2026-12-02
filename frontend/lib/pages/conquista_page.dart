@@ -3,6 +3,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:ringolingo/models/conquista_model.dart';
 import 'package:ringolingo/providers/auth_provider.dart';
 import 'package:ringolingo/services/api_service.dart';
+import 'package:ringolingo/theme/cores.dart';
+import 'package:ringolingo/widgets/icones.dart';
+import 'package:ringolingo/l10n/l10n.dart';
 
 class ConquistasPage extends StatefulWidget {
   const ConquistasPage({super.key});
@@ -48,16 +51,16 @@ class _ConquistasPageState extends State<ConquistasPage> {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: const Color(0xFF4DA3FF),
+        backgroundColor: Cores.azul,
         foregroundColor: Colors.white,
-        title: const Text(
-          'Conquistas',
+        title: Text(
+          context.t.abaConquistas,
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
       ),
       body: _carregando
           ? const Center(
-              child: CircularProgressIndicator(color: Color(0xFF4DA3FF)),
+              child: CircularProgressIndicator(color: Cores.azul),
             )
           : Column(
               children: [
@@ -65,7 +68,7 @@ class _ConquistasPageState extends State<ConquistasPage> {
                 Container(
                   width: double.infinity,
                   decoration: const BoxDecoration(
-                    color: Color(0xFF4DA3FF),
+                    color: Cores.azul,
                     borderRadius: BorderRadius.only(
                       bottomLeft: Radius.circular(30),
                       bottomRight: Radius.circular(30),
@@ -83,7 +86,7 @@ class _ConquistasPageState extends State<ConquistasPage> {
                         ),
                       ),
                       Text(
-                        'conquistas desbloqueadas',
+                        context.t.conquistasDesbloqueadas,
                         style: GoogleFonts.poppins(
                           fontSize: 14,
                           color: Colors.white70,
@@ -136,7 +139,7 @@ class _ConquistasPageState extends State<ConquistasPage> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: desbloqueada ? const Color(0xFFFFF8E7) : Colors.white,
+        color: desbloqueada ? context.corFundoConquista : context.corSuperficie,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: desbloqueada
@@ -155,21 +158,11 @@ class _ConquistasPageState extends State<ConquistasPage> {
       child: Row(
         children: [
           // Ícone
-          Container(
-            width: 50,
-            height: 50,
-            decoration: BoxDecoration(
-              color: desbloqueada
-                  ? const Color(0xFFFFAA00).withOpacity(0.15)
-                  : const Color(0xFFEEEEEE),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Center(
-              child: Text(
-                desbloqueada ? '🏆' : '🔒',
-                style: const TextStyle(fontSize: 24),
-              ),
-            ),
+          BlocoIcone(
+            Icones.conquista(conquista.nome),
+            cor: Icones.corConquista,
+            tamanho: 50,
+            bloqueado: !desbloqueada,
           ),
           const SizedBox(width: 14),
 
@@ -179,19 +172,19 @@ class _ConquistasPageState extends State<ConquistasPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  conquista.nome,
+                  context.t.nomeConquista(conquista.nome),
                   style: GoogleFonts.poppins(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                     color: desbloqueada
-                        ? const Color(0xFF1A1A2E)
+                        ? context.corTextoForte
                         : Colors.grey.shade500,
                   ),
                 ),
                 const SizedBox(height: 2),
                 if (desbloqueada && conquista.dataConquista != null)
                   Text(
-                    'Desbloqueada em ${_formatarData(conquista.dataConquista!)}',
+                    context.t.desbloqueadaEm(_formatarData(conquista.dataConquista!)),
                     style: GoogleFonts.poppins(
                       fontSize: 12,
                       color: Colors.grey.shade500,
@@ -199,7 +192,7 @@ class _ConquistasPageState extends State<ConquistasPage> {
                   )
                 else
                   Text(
-                    conquista.descricao,
+                    context.t.descricaoConquista(conquista.nome, conquista.descricao),
                     style: GoogleFonts.poppins(
                       fontSize: 12,
                       color: Colors.grey.shade400,
