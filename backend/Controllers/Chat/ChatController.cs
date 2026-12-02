@@ -129,9 +129,9 @@ namespace Ringolingo.Controllers
                 _context.Mensagens.Add(respostaMensagem);
                 await _context.SaveChangesAsync();
 
-                await RegistrarPratica(usuarioId, persona.Id);
+                var recompensas = await RegistrarPratica(usuarioId, persona.Id);
 
-                return Ok(new { mensagemUsuario = mensagem, respostaIa });
+                return Ok(new { mensagemUsuario = mensagem, respostaIa, recompensas });
             }
 
 
@@ -163,8 +163,12 @@ namespace Ringolingo.Controllers
             }
         }
 
-        /// <summary>XP da mensagem (e da primeira do dia), missões e conquistas.</summary>
-        private async Task RegistrarPratica(int usuarioId, int personaId)
+        /// <summary>
+        /// XP da mensagem (e da primeira do dia), missões e conquistas. Devolve
+        /// o que mudou com esta mensagem para o app comemorar: XP ganho, nível,
+        /// missões concluídas, conquistas novas e a sequência de dias.
+        /// </summary>
+        private async Task<Recompensas> RegistrarPratica(int usuarioId, int personaId, FotoProgresso? antesDaCena = null)
         {
             var hoje = Horario.Hoje;
             var amanha = hoje.AddDays(1);
@@ -173,6 +177,10 @@ namespace Ringolingo.Controllers
                             && h.Motivo == "Primeira interação do dia"
                             && h.Data >= hoje
                             && h.Data < amanha);
+
+            // "Antes": para saber o que esta mensagem trouxe de novo.
+            // Nas cenas, a foto é tirada antes do XP da cena, que também conta.
+            var antes = antesDaCena ?? await FotoDoProgresso(usuarioId);
 
             try
             {
@@ -190,6 +198,49 @@ namespace Ringolingo.Controllers
                 Console.WriteLine("[aviso] XP repetido barrado pelo banco: " + ex.InnerException?.Message);
                 _context.ChangeTracker.Clear();
             }
+
+            var depois = await FotoDoProgresso(usuarioId);
+            var missoes = await _context.missaoUsuarios
+                .Where(mu => mu.UsuarioId == usuarioId && mu.Data == hoje && mu.Concluida
+                          && !antes.MissoesConcluidas.Contains(mu.MissaoId))
+                .Join(_context.missaos, mu => mu.MissaoId, m => m.Id,
+                      (mu, m) => new RecompensaItem(m.Nome, m.XpRecompensa))
+                .ToListAsync();
+            var conquistas = await _context.conquistaUsuarios
+                .Where(cu => cu.UsuarioId == usuarioId && !antes.Conquistas.Contains(cu.ConquistaId))
+                .Join(_context.Conquistas, cu => cu.ConquistaId, c => c.Id,
+                      (cu, c) => new RecompensaItem(c.Titulo, c.xpGanhado))
+                .ToListAsync();
+
+            return new Recompensas(
+                XpGanho: Math.Max(0, depois.XpTotal - antes.XpTotal),
+                NivelAnterior: antes.Nivel,
+                Nivel: depois.Nivel,
+                XpTotal: depois.XpTotal,
+                XpDoNivel: depois.XpDoNivel,
+                XpNecessario: _xpService.XpNecessarioParaProximoNivel(depois.Nivel),
+                Missoes: missoes,
+                Conquistas: conquistas,
+                PrimeiraDoDia: primeiraInteracaoHoje,
+                Sequencia: await _xpService.CalcularStreakAsync(usuarioId));
+        }
+
+        private record FotoProgresso(int Nivel, int XpTotal, int XpDoNivel, List<int> MissoesConcluidas, List<int> Conquistas);
+
+        private async Task<FotoProgresso> FotoDoProgresso(int usuarioId)
+        {
+            var hoje = Horario.Hoje;
+            var usuario = await _context.Usuarios.AsNoTracking()
+                .Where(u => u.Id == usuarioId)
+                .Select(u => new { u.Nivel, u.XpTotal, u.XpDoNivel })
+                .FirstOrDefaultAsync();
+            var missoes = await _context.missaoUsuarios.AsNoTracking()
+                .Where(mu => mu.UsuarioId == usuarioId && mu.Data == hoje && mu.Concluida)
+                .Select(mu => mu.MissaoId).ToListAsync();
+            var conquistas = await _context.conquistaUsuarios.AsNoTracking()
+                .Where(cu => cu.UsuarioId == usuarioId)
+                .Select(cu => cu.ConquistaId).ToListAsync();
+            return new FotoProgresso(usuario?.Nivel ?? 1, usuario?.XpTotal ?? 0, usuario?.XpDoNivel ?? 0, missoes, conquistas);
         }
 
         /// <summary>Correções de uma conversa: frase do aluno + forma correta.</summary>

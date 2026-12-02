@@ -68,8 +68,13 @@ As respostas do Ringo (`respostaIa`, `conteudo` das mensagens da IA) vêm como t
 Corpo: `{ "conteudo": "I have 20 years", "nomePersona": "BestFriend" }`
 ```json
 { "mensagemUsuario": { "id": 51, "conteudo": "I have 20 years", "sessaoId": 3, "ehIa": false, "enviadaEm": "..." },
-  "respostaIa": "English:\nNice to meet you!\n\nPortuguese:\nPrazer!\n\nCorrection:\nI am 20 years old." }
+  "respostaIa": "English:\nNice to meet you!\n\nPortuguese:\nPrazer!\n\nCorrection:\nI am 20 years old.",
+  "recompensas": { "xpGanho": 55, "nivelAnterior": 1, "nivel": 2, "xpTotal": 210, "xpDoNivel": 10, "xpNecessario": 300,
+                   "missoes": [ { "nome": "Conversador", "xp": 30 } ],
+                   "conquistas": [ { "nome": "Primeiros passos", "xp": 25 } ],
+                   "primeiraDoDia": true, "sequencia": 3 } }
 ```
+`recompensas` (**PR 19**): o que **esta** mensagem trouxe de novo, para o app comemorar. `xpGanho` soma a mensagem, a primeira do dia, as missões e as conquistas. `missoes` e `conquistas` trazem só as concluídas agora (o `nome` é a chave de tradução do app). `sequencia` é a sequência de dias depois da mensagem.
 Erros: 400 `"A mensagem não pode estar vazia."` / `"A mensagem é longa demais (máx. 1000 caracteres)."` · 404 `"Persona não encontrada"` · 403 `"Esse Ringo ainda está bloqueado."` · 429 `"O Ringo atingiu o limite de mensagens. Tente novamente em 1 minuto!"` · 503 `"O Ringo está indisponível agora. Tente novamente."`. Se a IA falha, **nada é salvo**: dá para reenviar sem duplicar.
 
 ### `GET /Chat/Historico?NomePersona=BestFriend&page=1&pageSize=20` · login · desde a dev (PR 3)
@@ -131,8 +136,10 @@ Corpo: `{ "sessaoId": 7, "conteudo": "A coffee, please." }`
 { "mensagemUsuario": { ... }, "respostaIa": "English:\n...", "passosFeitos": [1, 2, 3], "concluida": true,
   "xpGanho": 50, "xpJaGanhoHoje": false,
   "resumo": { "mensagens": 3, "minutos": 1,
-              "correcoes": [ { "original": "How much cost?", "correcao": "How much does it cost?" } ] } }
+              "correcoes": [ { "original": "How much cost?", "correcao": "How much does it cost?" } ] },
+  "recompensas": { ... } }
 ```
+`recompensas` (**PR 19**): igual ao do chat; aqui o `xpGanho` também conta o XP da cena.
 `resumo` só vem quando `concluida` é `true` (senão `null`). XP da cena uma vez por dia por cena (`xpJaGanhoHoje: true` nas repetições).
 Erros: 400 (mensagem vazia/longa, como no chat) · 404 `"Cena não encontrada."` (inclusive sessão de outro usuário) · 409 `"Essa cena já terminou. Comece de novo para repetir."` · 429/503.
 

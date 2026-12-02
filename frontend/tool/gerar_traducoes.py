@@ -106,6 +106,12 @@ TEXTOS = {
   "ringoBloqueadoTexto": ("Faltam {xp} XP para desbloquear o {ringo}.\n\nAlcance o nível {nivel} para liberar!", "Faltan {xp} XP para desbloquear a {ringo}.\n\n¡Alcanza el nivel {nivel} para liberarlo!", "Il manque {xp} XP pour débloquer {ringo}.\n\nAtteignez le niveau {nivel} pour le libérer !"),
   "feito": ("Feito", "Hecho", "Fait"),
   "missaoConcluida": ("Missão concluída!", "¡Misión completada!", "Mission accomplie !"),
+  "conquistaDesbloqueada": ("CONQUISTA DESBLOQUEADA", "LOGRO DESBLOQUEADO", "SUCCÈS DÉBLOQUÉ"),
+  "sequenciaComecou": ("Sequência começou!", "¡Empezó tu racha!", "Série commencée !"),
+  "sequenciaDias": ("{n} dias seguidos!", "¡{n} días seguidos!", "{n} jours d'affilée !"),
+  "sequenciaVolteAmanha": ("Volte amanhã para manter a chama acesa.", "Vuelve mañana para mantener la llama encendida.", "Revenez demain pour garder la flamme allumée."),
+  "sequenciaMarco": ("Que sequência!", "¡Qué racha!", "Quelle série !"),
+  "estrelasCena": ("{n} de 3 estrelas", "{n} de 3 estrellas", "{n} étoiles sur 3"),
   "previaVoce": ("Você: {texto}", "Tú: {texto}", "Vous : {texto}"),
   # saudações da home (variam com a sequência e o progresso)
   "saudDiasInvicto": ("{dias} dias invicto!", "¡{dias} días invicto!", "{dias} jours sans faute !"),
