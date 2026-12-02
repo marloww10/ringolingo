@@ -1,6 +1,6 @@
 # API do RingoLingo
 
-Gerado a partir do código do backend (`backend/Controllers`). Descreve a API **depois de todos os PRs da série**; cada rota diz se já existia na `dev` antes da série e em qual PR chegou ou mudou: **PR 3** (segurança, bugs e IA) ou **PR 6** (funcionalidades).
+Gerado a partir do código do backend (`backend/Controllers`). Descreve a API **depois de todos os PRs da série**; cada rota diz se já existia na `dev` antes da série e em qual PR chegou ou mudou: **PR 3** (segurança, bugs e IA), **PR 6** (funcionalidades) ou **PR 11** (LGPD).
 
 - **Endereço:** local `http://localhost:5269` (emulador Android: `http://10.0.2.2:5269`); produção: o endereço do Render.
 - **JSON:** campos em camelCase (ex.: `nomePersona`). Datas no horário de Brasília, sem fuso (ex.: `2026-11-24T14:38:00`).
@@ -25,9 +25,10 @@ Gerado a partir do código do backend (`backend/Controllers`). Descreve a API **
 As três rotas respondem **sempre 200** com o envelope `{ "dados": ..., "mensagem": "...", "status": true|false }`; o resultado está em `status`.
 
 ### `POST /Controller/CadastroUsuario` · sem login · desde a dev (regras no PR 3)
-Corpo: `{ "nome": "Ana", "email": "ana@x.com", "senha": "senha123", "confirmarSenha": "senha123" }`
+Corpo: `{ "nome": "Ana", "email": "ana@x.com", "senha": "senha123", "confirmarSenha": "senha123", "aceitouTermos": true, "tem13AnosOuMais": true }`
 - `status: true`, `mensagem: "Usuario Cadastrado!"`, `dados: null`.
-- `status: false` com `mensagem`: `"Nome/email já existentes"`, `"O nome deve ter entre 2 e 40 caracteres."`, `"E-mail inválido."`, `"A senha deve ter entre 8 e 128 caracteres."`, `"A senha precisa ter letras e números."`, `"As senhas não coincidem."`.
+- `aceitouTermos` e `tem13AnosOuMais` (**PR 11**): com os dois `true`, o aceite dos Termos/Política fica registrado (data e versão). Se algum vier `false`, o cadastro é recusado. Se não vierem (app antigo), a conta é criada com o aceite pendente.
+- `status: false` com `mensagem`: `"É preciso aceitar os Termos de Uso e a Política de Privacidade."`, `"O RingoLingo é para quem tem 13 anos ou mais."`, `"Nome/email já existentes"`, `"O nome deve ter entre 2 e 40 caracteres."`, `"E-mail inválido."`, `"A senha deve ter entre 8 e 128 caracteres."`, `"A senha precisa ter letras e números."`, `"As senhas não coincidem."`.
 - O e-mail é guardado em minúsculas (`Ana@X.com` = `ana@x.com`).
 
 ### `POST /Controller/LoginUsuario` · sem login · desde a dev (PR 3)
@@ -36,8 +37,9 @@ Corpo: `{ "email": "ana@x.com", "senha": "senha123" }`
 { "status": true, "mensagem": "Usuario logado!",
   "dados": { "id": 1, "nome": "Ana", "nivel": 2, "xpTotal": 405, "xpDoNivel": 205,
              "token": "<jwt>", "fotoUrl": "/personas/ringoBestFriend.png",
-             "idiomaAprendizado": "en", "idiomaNativo": "pt" } }
+             "idiomaAprendizado": "en", "idiomaNativo": "pt", "termosPendentes": false } }
 ```
+`termosPendentes` (**PR 11**): `true` quando a pessoa ainda não aceitou a versão atual dos Termos/Política (conta antiga, login com Google ou termos atualizados). O app mostra os termos e chama `POST /Usuario/AceitarTermos`.
 Erro: `status: false`, `mensagem: "Credencias inválidadas"` (e-mail ou senha errados).
 
 ### `GET /Controller/loginSocial?nome=Ana` · **token do Supabase** · desde a dev (PR 3)
@@ -204,7 +206,26 @@ Desfaz a amizade dos dois lados. `{ "ok": true }`.
 
 ---
 
-## Página pública
+### `POST /Usuario/AceitarTermos` · login · **PR 11**
+Corpo: `{ "tem13AnosOuMais": true }` → `{ "versao": "2026-12-01", "aceitoEm": "..." }`
+Registra o aceite da versão atual dos Termos de Uso e da Política de Privacidade. Erro: 400 `"O RingoLingo é para quem tem 13 anos ou mais."`.
 
-### `GET /privacidade.html` · sem login · **PR 6**
-Política de privacidade (HTML), para a Google Play.
+### `GET /Usuario/MeusDados` · login · **PR 11**
+Tudo o que o servidor guarda sobre a pessoa (direito de acesso e portabilidade, LGPD art. 18), como arquivo `meus-dados-ringolingo.json`: `conta` (sem senha), `conversas` (com as mensagens), `historicoDeXp`, `missoes`, `conquistas`, `amigos`, `denuncias`. Limite: 5 vezes por hora.
+
+### `PUT /Usuario/Nome` · login · **PR 11**
+Corpo: `{ "nome": "Ana Clara" }` → `{ "nome": "Ana Clara" }`
+Erros: 400 `"O nome deve ter entre 2 e 40 caracteres."` · `"Esse nome já está em uso."`.
+
+---
+
+## Páginas públicas (sem login)
+
+### `GET /privacidade.html` · **PR 6** (completa no PR 11)
+Política de Privacidade.
+
+### `GET /termos.html` · **PR 11**
+Termos de Uso.
+
+### `GET /excluir-conta.html` · **PR 11**
+Como excluir a conta, com e sem o app (o link que o Google Play pede).
