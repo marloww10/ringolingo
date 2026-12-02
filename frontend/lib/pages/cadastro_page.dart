@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:ringolingo/widgets/aceite_termos.dart';
 import 'package:ringolingo/utils/validacao.dart';
 import 'package:ringolingo/pages/language_selection_page.dart';
 import 'package:ringolingo/pages/teladecarregamento_page.dart';
 import 'package:ringolingo/providers/auth_provider.dart';
-import 'package:ringolingo/services/analytics_service.dart';
 import 'package:ringolingo/services/api_service.dart';
 import 'package:ringolingo/theme/cores.dart';
 import 'package:ringolingo/l10n/l10n.dart';
@@ -23,6 +23,8 @@ class _CadastroPageState extends State<CadastroPage> {
   bool carregando = false;
   bool _ocultarSenha = true;
   bool _ocultarConfirmarSenha = true;
+  bool _aceitouTermos = false;
+  bool _tem13Anos = false;
 
   @override
   void dispose() {
@@ -39,10 +41,11 @@ class _CadastroPageState extends State<CadastroPage> {
       nome: _nomeController.text.trim(),
       email: _emailController.text.trim(),
       senha: _senhaController.text.trim(),
+      aceitouTermos: _aceitouTermos,
+      tem13AnosOuMais: _tem13Anos,
     );
 
     if (!respostaCadastro.sucesso) {
-      await AnalyticsService.erroCadastro(respostaCadastro.mensagem); // ← NOVO
       setState(() => carregando = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -61,7 +64,6 @@ class _CadastroPageState extends State<CadastroPage> {
     setState(() => carregando = false);
 
     if (respostaLogin.sucesso) {
-      await AnalyticsService.cadastroSucesso(); // ← NOVO
       AuthProvider().salvarSessao(
         token: respostaLogin.dados['token'],
         nome: respostaLogin.dados['nome'],
@@ -72,6 +74,7 @@ class _CadastroPageState extends State<CadastroPage> {
             respostaLogin.dados['xPTotal'] ??
             0,
         xpDoNivel: respostaLogin.dados['xpDoNivel'] ?? 0,
+        termosPendentes: respostaLogin.dados['termosPendentes'] == true,
       );
       Navigator.pushReplacement(
         context,
@@ -144,6 +147,14 @@ class _CadastroPageState extends State<CadastroPage> {
                   ),
                 ),
                 SizedBox(height: 15),
+                // LGPD: aceite dos Termos/Política e idade mínima.
+                AceiteTermos(
+                  aceito: _aceitouTermos,
+                  tem13Anos: _tem13Anos,
+                  aoMudarAceite: (v) => setState(() => _aceitouTermos = v),
+                  aoMudarIdade: (v) => setState(() => _tem13Anos = v),
+                ),
+                SizedBox(height: 10),
                 SizedBox(
                   width: double.infinity,
                   height: 60,
@@ -168,11 +179,19 @@ class _CadastroPageState extends State<CadastroPage> {
                                 );
                                 return;
                               }
+                              if (!_aceitouTermos || !_tem13Anos) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      context.t.precisaAceitarTermos,
+                                    ),
+                                    backgroundColor: Colors.redAccent,
+                                  ),
+                                );
+                                return;
+                              }
                               if (_confirmarSenhaController.text !=
                                   _senhaController.text) {
-                                await AnalyticsService.erroCadastro(
-                                  "senhas_diferentes",
-                                ); // ← NOVO
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text(context.t.senhasDiferentes),

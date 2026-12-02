@@ -6,7 +6,6 @@ import 'package:ringolingo/models/cena_model.dart';
 import 'package:ringolingo/models/ringo_model.dart';
 import 'package:ringolingo/pages/cena_resumo_page.dart';
 import 'package:ringolingo/providers/auth_provider.dart';
-import 'package:ringolingo/services/analytics_service.dart';
 import 'package:ringolingo/services/api_service.dart';
 import 'package:ringolingo/services/envios_pendentes.dart';
 import 'package:ringolingo/services/lembrete_service.dart';
@@ -101,7 +100,6 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    AnalyticsService.chatAberto(widget.ringo.nome);
     _scrollController.addListener(_aoRolar);
     _carregarHistorico();
     _configurarVoz();
@@ -1048,7 +1046,6 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
       prefs.setString('ultimo_ringo_acessado', widget.ringo.nome);
     });
 
-    AnalyticsService.chatMensagemEnviada(widget.ringo.nome);
 
     final hora = _horaAgora();
     final msgUsuario = _novaMensagemUsuario(texto, hora);
@@ -1098,7 +1095,6 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
     }
 
     if (!resposta.sucesso) {
-      AnalyticsService.erroChat(widget.ringo.nome);
 
       // O backend já manda uma mensagem amigável (inclusive para 429).
       var mensagemErro = resposta.mensagem.trim();
@@ -1121,9 +1117,7 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
     });
     _scrollParaBaixo();
 
-    if (msgRingo['erro'] == true) {
-      AnalyticsService.erroChat(widget.ringo.nome);
-    } else {
+    if (msgRingo['erro'] != true) {
       _mostrarAnimacaoXp();
       // Praticou hoje: o lembrete de hoje não precisa mais tocar.
       LembreteService.marcarPraticaDeHoje(streak: AuthProvider().streak ?? 0);
@@ -1628,11 +1622,6 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
                                     : context.t.traducao,
                                 ativo: mostrarTraducao,
                                 onTap: () {
-                                  if (!mostrarTraducao) {
-                                    AnalyticsService.chatTraducaoAberta(
-                                      widget.ringo.nome,
-                                    );
-                                  }
                                   setState(() {
                                     msg['mostrarTraducao'] = !mostrarTraducao;
                                   });
@@ -1646,11 +1635,6 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
                                     : context.t.dica,
                                 ativo: mostrarDica,
                                 onTap: () {
-                                  if (!mostrarDica) {
-                                    AnalyticsService.chatDicaAberta(
-                                      widget.ringo.nome,
-                                    );
-                                  }
                                   setState(() {
                                     msg['mostrarDica'] = !mostrarDica;
                                   });

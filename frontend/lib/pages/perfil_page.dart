@@ -1,4 +1,9 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:ringolingo/widgets/aceite_termos.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:ringolingo/pages/main_page.dart';
 import 'package:ringolingo/pages/correcoes_page.dart';
@@ -11,7 +16,6 @@ import 'package:ringolingo/services/lembrete_service.dart';
 import 'package:ringolingo/services/tema_service.dart';
 import 'package:ringolingo/models/ringo_model.dart';
 import 'package:ringolingo/widgets/foto_perfil.dart';
-import 'package:ringolingo/services/analytics_service.dart';
 import 'package:ringolingo/theme/cores.dart';
 import 'package:ringolingo/l10n/l10n.dart';
 import 'package:ringolingo/pages/privacidade_page.dart';
@@ -58,7 +62,6 @@ class _PerfilPageState extends State<PerfilPage> {
     final erro = await ApiService.atualizarFoto(token, url);
     if (erro == null) {
       auth.atualizarFoto(url);
-      AnalyticsService.perfilEditarFoto();
       if (mounted) setState(() {});
     }
     if (dialogContext.mounted) Navigator.pop(dialogContext);
@@ -222,7 +225,6 @@ class _PerfilPageState extends State<PerfilPage> {
                   children: [
                     GestureDetector(
                       onTap: () {
-                        AnalyticsService.perfilEditarFoto();
                         _editarFoto(context);
                       },
                       child: FotoPerfil(url: auth.fotoUrl, raio: 60),
@@ -310,7 +312,6 @@ class _PerfilPageState extends State<PerfilPage> {
                   // Conquistas
                   GestureDetector(
                     onTap: () async {
-                      await AnalyticsService.perfilConquistas();
                       MainPage.irPara(MainPage.conquistas);
                     },
                     child: _itemCard(
@@ -396,7 +397,6 @@ class _PerfilPageState extends State<PerfilPage> {
                   // Idiomas
                   GestureDetector(
                     onTap: () async {
-                      await AnalyticsService.perfilIdiomas();
                       Navigator.of(context).push(
                         MaterialPageRoute(
                           builder: (_) => const LanguageSelectionPage(),
@@ -422,7 +422,6 @@ class _PerfilPageState extends State<PerfilPage> {
                   // Quem somos
                   GestureDetector(
                     onTap: () async {
-                      await AnalyticsService.perfilQuemSomos();
                       Navigator.of(context).push(
                         MaterialPageRoute(
                           builder: (_) => const QuemSomosPage(),
@@ -452,6 +451,49 @@ class _PerfilPageState extends State<PerfilPage> {
                     child: _itemCard(
                       icon: Icons.privacy_tip_outlined,
                       label: context.t.politicaPrivacidade,
+                      iconColor: Colors.blueGrey,
+                      bgColor: context.corBolha,
+                      trailing: Icon(
+                        Icons.chevron_right_rounded,
+                        color: Colors.grey.shade400,
+                      ),
+                    ),
+                  ),
+                  // Termos de uso e direitos da LGPD (corrigir e baixar os dados)
+                  const SizedBox(height: 10),
+                  GestureDetector(
+                    onTap: () => abrirPaginaLegal('termos.html'),
+                    child: _itemCard(
+                      icon: Icons.description_outlined,
+                      label: context.t.termosDeUso,
+                      iconColor: Colors.blueGrey,
+                      bgColor: context.corBolha,
+                      trailing: Icon(
+                        Icons.chevron_right_rounded,
+                        color: Colors.grey.shade400,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  GestureDetector(
+                    onTap: _editarNome,
+                    child: _itemCard(
+                      icon: Icons.edit_outlined,
+                      label: context.t.editarNome,
+                      iconColor: Colors.blueGrey,
+                      bgColor: context.corBolha,
+                      trailing: Icon(
+                        Icons.chevron_right_rounded,
+                        color: Colors.grey.shade400,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  GestureDetector(
+                    onTap: _baixarMeusDados,
+                    child: _itemCard(
+                      icon: Icons.download_outlined,
+                      label: context.t.baixarMeusDados,
                       iconColor: Colors.blueGrey,
                       bgColor: context.corBolha,
                       trailing: Icon(
@@ -494,7 +536,6 @@ class _PerfilPageState extends State<PerfilPage> {
                                   TextButton(
                                     onPressed: () async {
                                       Navigator.pop(dialogContext);
-                                      AnalyticsService.perfilLogout();
                                       // Desloga também do Google/Supabase.
                                       await SessaoService.sair();
                                     },
@@ -632,6 +673,84 @@ class _PerfilPageState extends State<PerfilPage> {
         ),
       );
     }
+  }
+
+  /// LGPD: corrigir o nome da conta.
+  Future<void> _editarNome() async {
+    final t = context.t;
+    final controle = TextEditingController(
+      text: AuthProvider().nomeUsuario ?? '',
+    );
+    final nome = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(t.editarNome),
+        content: TextField(
+          controller: controle,
+          autofocus: true,
+          maxLength: 40,
+          decoration: InputDecoration(labelText: t.seuNome),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(t.cancelar),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, controle.text.trim()),
+            child: Text(t.salvar),
+          ),
+        ],
+      ),
+    );
+    controle.dispose();
+    final token = AuthProvider().token;
+    if (nome == null || nome.isEmpty || token == null || !mounted) return;
+
+    final erro = await ApiService.atualizarNome(token, nome);
+    if (!mounted) return;
+    if (erro == null) {
+      AuthProvider().atualizarNome(nome);
+      if (mounted) setState(() {});
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(erro ?? t.nomeAtualizado),
+        backgroundColor: erro == null ? null : Colors.redAccent,
+      ),
+    );
+  }
+
+  /// LGPD: portabilidade. Baixa tudo o que o servidor guarda sobre a conta
+  /// (um arquivo JSON) e abre o "compartilhar" do celular para salvar/enviar.
+  Future<void> _baixarMeusDados() async {
+    final t = context.t;
+    final token = AuthProvider().token;
+    if (token == null) return;
+    final json = await ApiService.baixarMeusDados(token);
+    if (!mounted) return;
+    if (json == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(t.erroBaixarDados),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+    const nomeArquivo = 'meus-dados-ringolingo.json';
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [
+          XFile.fromData(
+            Uint8List.fromList(utf8.encode(json)),
+            mimeType: 'application/json',
+            name: nomeArquivo,
+          ),
+        ],
+        fileNameOverrides: [nomeArquivo],
+      ),
+    );
   }
 
   Widget _itemCard({

@@ -56,6 +56,10 @@ class AuthProvider {
   String? get fotoUrl => _fotoUrl;
   bool get estaLogado => _token != null;
 
+  /// true = falta aceitar a versão atual dos Termos/Política (LGPD).
+  bool _termosPendentes = false;
+  bool get termosPendentes => _termosPendentes;
+
   Future<void> salvarSessao({
     required String token,
     required String nome,
@@ -63,7 +67,9 @@ class AuthProvider {
     required int nivel,
     required int xpTotal,
     required int xpDoNivel,
+    bool termosPendentes = false,
   }) async {
+    _termosPendentes = termosPendentes;
     _token = token;
     _nomeUsuario = nome;
     _id = id;
@@ -96,6 +102,16 @@ class AuthProvider {
     _persistir();
   }
 
+  void atualizarNome(String nome) {
+    _nomeUsuario = nome;
+    _persistir();
+  }
+
+  void marcarTermosAceitos() {
+    _termosPendentes = false;
+    _persistir();
+  }
+
   void encerrarSessao() {
     _token = null;
     _nomeUsuario = null;
@@ -105,6 +121,7 @@ class AuthProvider {
     _xpDoNivel = null;
     _xpNecessarioProximoNivel = null;
     _streak = null;
+    _termosPendentes = false;
     _limparPersistencia();
     _fotoUrl = null;
   }
@@ -122,6 +139,7 @@ class AuthProvider {
     }
     if (_streak != null) prefs.setInt('streak', _streak!);
     if (_fotoUrl != null) prefs.setString('fotoUrl', _fotoUrl!);
+    prefs.setBool('termosPendentes', _termosPendentes);
   }
 
   Future<void> carregarSessao() async {
@@ -143,6 +161,7 @@ class AuthProvider {
       _xpNecessarioProximoNivel = prefs.getInt('xpNecessario');
       _streak = prefs.getInt('streak');
       _fotoUrl = prefs.getString('fotoUrl');
+      _termosPendentes = prefs.getBool('termosPendentes') ?? false;
 
       final idRaw = prefs.get('id');
       if (idRaw is int) {
