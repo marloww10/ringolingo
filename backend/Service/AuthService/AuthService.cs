@@ -41,6 +41,21 @@ namespace Ringolingo.Service.AuthService
                     return resposta;
                 }
 
+                // LGPD: o app novo manda o aceite e a idade; recusar é recusar o cadastro.
+                // (Sem os campos, um app antigo: a conta é criada com o aceite pendente.)
+                if (usuarioCadastrar.AceitouTermos == false)
+                {
+                    resposta.Mensagem = "É preciso aceitar os Termos de Uso e a Política de Privacidade.";
+                    resposta.status = false;
+                    return resposta;
+                }
+                if (usuarioCadastrar.Tem13AnosOuMais == false)
+                {
+                    resposta.Mensagem = $"O RingoLingo é para quem tem {Lgpd.IdadeMinima} anos ou mais.";
+                    resposta.status = false;
+                    return resposta;
+                }
+
                 if (await VerificarUsuarioExistente(usuarioCadastrar) == true)
                 {
                     resposta.Dados = null;
@@ -59,6 +74,8 @@ namespace Ringolingo.Service.AuthService
                     SenhaSalt = SenhaSalt,
                     SupabaseId = ""
                 };
+                if (usuarioCadastrar.AceitouTermos == true && usuarioCadastrar.Tem13AnosOuMais == true)
+                    Lgpd.RegistrarAceite(usuario);
 
                 await _context.AddAsync(usuario);
                 try
@@ -156,7 +173,8 @@ namespace Ringolingo.Service.AuthService
                     XPTotal = usuario.XpTotal,
                     FotoUrl = usuario.FotoUrl,
                     IdiomaAprendizado = usuario.IdiomaAprendizado,
-                    IdiomaNativo = usuario.IdiomaNativo
+                    IdiomaNativo = usuario.IdiomaNativo,
+                    TermosPendentes = Lgpd.TermosPendentes(usuario)
                 };
                 resposta.Mensagem = "Usuario logado!";
                 resposta.status = true;
@@ -268,7 +286,8 @@ namespace Ringolingo.Service.AuthService
                     XPTotal = usuario.XpTotal,
                     FotoUrl = usuario.FotoUrl,
                     IdiomaAprendizado = usuario.IdiomaAprendizado,
-                    IdiomaNativo = usuario.IdiomaNativo
+                    IdiomaNativo = usuario.IdiomaNativo,
+                    TermosPendentes = Lgpd.TermosPendentes(usuario)
                 };
                 resposta.Mensagem = "Usuario logado!";
                 resposta.status = true;
