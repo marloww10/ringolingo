@@ -28,10 +28,10 @@ public class XpServiceTests
         using var db = BancoDeTeste.Criar();
         var usuario = BancoDeTeste.NovoUsuario(db);
         var hoje = Horario.Hoje;
-        BancoDeTeste.AtividadeEm(db, usuario.Id, hoje);
-        BancoDeTeste.AtividadeEm(db, usuario.Id, hoje.AddDays(-1));
-        BancoDeTeste.AtividadeEm(db, usuario.Id, hoje.AddDays(-2));
-        BancoDeTeste.AtividadeEm(db, usuario.Id, hoje.AddDays(-4)); // buraco: não conta
+        BancoDeTeste.MetaBatidaEm(db, usuario.Id, hoje);
+        BancoDeTeste.MetaBatidaEm(db, usuario.Id, hoje.AddDays(-1));
+        BancoDeTeste.MetaBatidaEm(db, usuario.Id, hoje.AddDays(-2));
+        BancoDeTeste.MetaBatidaEm(db, usuario.Id, hoje.AddDays(-4)); // buraco: não conta
 
         Assert.Equal(3, await new XpService(db).CalcularStreakAsync(usuario.Id));
     }
@@ -41,8 +41,8 @@ public class XpServiceTests
     {
         using var db = BancoDeTeste.Criar();
         var usuario = BancoDeTeste.NovoUsuario(db);
-        BancoDeTeste.AtividadeEm(db, usuario.Id, Horario.Hoje.AddDays(-1));
-        BancoDeTeste.AtividadeEm(db, usuario.Id, Horario.Hoje.AddDays(-2));
+        BancoDeTeste.MetaBatidaEm(db, usuario.Id, Horario.Hoje.AddDays(-1));
+        BancoDeTeste.MetaBatidaEm(db, usuario.Id, Horario.Hoje.AddDays(-2));
 
         Assert.Equal(2, await new XpService(db).CalcularStreakAsync(usuario.Id));
     }
@@ -53,7 +53,7 @@ public class XpServiceTests
         using var db = BancoDeTeste.Criar();
         var usuario = BancoDeTeste.NovoUsuario(db);
         for (var i = 3; i < 10; i++)
-            BancoDeTeste.AtividadeEm(db, usuario.Id, Horario.Hoje.AddDays(-i));
+            BancoDeTeste.MetaBatidaEm(db, usuario.Id, Horario.Hoje.AddDays(-i));
 
         Assert.Equal(0, await new XpService(db).CalcularStreakAsync(usuario.Id));
     }
@@ -64,15 +64,27 @@ public class XpServiceTests
         using var db = BancoDeTeste.Criar();
         var usuario = BancoDeTeste.NovoUsuario(db);
         for (var i = 0; i < 5; i++)
-            BancoDeTeste.AtividadeEm(db, usuario.Id, Horario.Hoje.AddDays(-i));
+            BancoDeTeste.MetaBatidaEm(db, usuario.Id, Horario.Hoje.AddDays(-i));
         var xp = new XpService(db);
 
-        // Simula vários logins no mesmo dia (antes cada um dava +200 XP).
+        // Simula várias verificações no mesmo dia (antes cada login dava +200 XP).
         await xp.VerificarSequenciaDiasAsync(usuario.Id);
         await xp.VerificarSequenciaDiasAsync(usuario.Id);
         await xp.VerificarSequenciaDiasAsync(usuario.Id);
 
         var bonus = await db.HistoricoXps.CountAsync(h => h.Motivo == "Sequência de dias ativos");
         Assert.Equal(1, bonus);
+    }
+
+    [Fact]
+    public async Task So_abrir_o_app_nao_mantem_a_chama()
+    {
+        using var db = BancoDeTeste.Criar();
+        var usuario = BancoDeTeste.NovoUsuario(db);
+        // XP de login todos os dias, mas nenhuma prática.
+        for (var i = 0; i < 5; i++)
+            BancoDeTeste.AtividadeEm(db, usuario.Id, Horario.Hoje.AddDays(-i), "Login diário");
+
+        Assert.Equal(0, await new XpService(db).CalcularStreakAsync(usuario.Id));
     }
 }

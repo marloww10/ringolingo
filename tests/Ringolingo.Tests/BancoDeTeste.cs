@@ -30,6 +30,13 @@ internal static class BancoDeTeste
         return usuario;
     }
 
+    /// <summary>Marca um dia com a meta diária batida (conta para a sequência).</summary>
+    public static void MetaBatidaEm(AppDbContext db, int usuarioId, DateTime dia)
+    {
+        db.DiasPraticados.Add(new DiaPraticado { UsuarioId = usuarioId, Data = dia.Date, CriadoEm = dia });
+        db.SaveChanges();
+    }
+
     public static void AtividadeEm(AppDbContext db, int usuarioId, DateTime dia, string motivo = "Mensagem enviada")
     {
         db.HistoricoXps.Add(new HistoricoXp

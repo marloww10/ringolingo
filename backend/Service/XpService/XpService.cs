@@ -112,34 +112,12 @@ namespace Ringolingo.Service.XpService
                 await GanharXpPorSequenciaDiasAsync(usuarioId);
         }
 
-        public async Task<int> CalcularStreakAsync(int usuarioId)
-        {
-            var dias = await _context.HistoricoXps
-                .Where(h => h.UsuarioId == usuarioId)
-                .Select(h => h.Data.Date)
-                .Distinct()
-                .OrderByDescending(d => d)
-                .ToListAsync();
-
-            if (!dias.Any())
-                return 0;
-
-            // A sequência só continua valendo se a última atividade foi hoje
-            // ou ontem. Antes quem parou há semanas ainda via a sequência antiga.
-            if (dias[0] < Horario.Hoje.AddDays(-1))
-                return 0;
-
-            int streak = 1;
-            for (int i = 1; i < dias.Count; i++)
-            {
-                if (dias[i] == dias[i - 1].AddDays(-1))
-                    streak++;
-                else
-                    break;
-            }
-
-            return streak;
-        }
+        /// <summary>
+        /// Sequência de dias com a meta diária batida (ver <see cref="Sequencia"/>).
+        /// Antes contava qualquer dia com XP, e o XP do login mantinha a chama
+        /// só de abrir o app.
+        /// </summary>
+        public Task<int> CalcularStreakAsync(int usuarioId) => Sequencia.Calcular(_context, usuarioId);
 
         public async Task<object> ObterXpAtualAsync(int usuarioId)
         {

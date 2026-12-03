@@ -15,6 +15,12 @@ class CenaModel {
   /// Começou e ainda não terminou: ao abrir, pergunta se continua.
   final bool emAndamento;
 
+  /// Quantas vezes já foi concluída (no idioma praticado), em qualquer dia.
+  final int vezesConcluida;
+
+  /// Melhor nota: 3 estrelas sem correções, 2 com até 2, 1 com mais; 0 = nunca concluída.
+  final int estrelas;
+
   const CenaModel({
     required this.id,
     required this.nomePersona,
@@ -25,7 +31,12 @@ class CenaModel {
     this.bloqueada = false,
     this.concluidaHoje = false,
     this.emAndamento = false,
+    this.vezesConcluida = 0,
+    this.estrelas = 0,
   });
+
+  /// Identifica a cena: o mesmo id pode existir em Ringos diferentes.
+  String get chave => '$nomePersona:$id';
 
   factory CenaModel.fromJson(Map<String, dynamic> json) => CenaModel(
     id: json['id']?.toString() ?? '',
@@ -37,5 +48,7 @@ class CenaModel {
     bloqueada: json['bloqueada'] == true,
     concluidaHoje: json['concluidaHoje'] == true,
     emAndamento: json['emAndamento'] == true,
+    vezesConcluida: json['vezesConcluida'] as int? ?? 0,
+    estrelas: json['estrelas'] as int? ?? 0,
   );
 }

@@ -179,6 +179,7 @@ namespace Ringolingo.Controllers
                             && h.Data < amanha);
 
             // "Antes": para saber o que esta mensagem trouxe de novo.
+            var metaConcluidaAgora = false;
             // Nas cenas, a foto é tirada antes do XP da cena, que também conta.
             var antes = antesDaCena ?? await FotoDoProgresso(usuarioId);
 
@@ -189,6 +190,8 @@ namespace Ringolingo.Controllers
 
                 await _xpService.GanharXpPorMensagemAsync(usuarioId, personaId);
                 await _missaoService.AtualizarMissoesDoDia(usuarioId);
+                // A sequência vem antes das conquistas: "Dedicado" e "Veterano" dependem dela.
+                metaConcluidaAgora = await Sequencia.RegistrarPratica(_context, _xpService, usuarioId);
                 await _conquistaService.VerificarTodas(usuarioId);
             }
             catch (DbUpdateException ex)
@@ -222,7 +225,10 @@ namespace Ringolingo.Controllers
                 Missoes: missoes,
                 Conquistas: conquistas,
                 PrimeiraDoDia: primeiraInteracaoHoje,
-                Sequencia: await _xpService.CalcularStreakAsync(usuarioId));
+                Sequencia: await _xpService.CalcularStreakAsync(usuarioId),
+                MetaConcluidaAgora: metaConcluidaAgora,
+                PontosHoje: await Sequencia.PontosDoDia(_context, usuarioId, Horario.Hoje),
+                Meta: await _context.Usuarios.Where(u => u.Id == usuarioId).Select(u => u.MetaDiaria).FirstOrDefaultAsync());
         }
 
         private record FotoProgresso(int Nivel, int XpTotal, int XpDoNivel, List<int> MissoesConcluidas, List<int> Conquistas);

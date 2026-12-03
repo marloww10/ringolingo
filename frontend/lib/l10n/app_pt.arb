@@ -1063,5 +1063,117 @@
   "baixarMeusDados": "Baixar meus dados",
   "@baixarMeusDados": {},
   "erroBaixarDados": "Não foi possível baixar seus dados. Tente novamente mais tarde.",
-  "@erroBaixarDados": {}
+  "@erroBaixarDados": {},
+  "chamaUmDia": "1 dia seguido",
+  "@chamaUmDia": {},
+  "chamaDias": "{n} dias seguidos",
+  "@chamaDias": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "chamaApagada": "Acenda sua chama hoje",
+  "@chamaApagada": {},
+  "chamaRecorde": "Recorde: {n}",
+  "@chamaRecorde": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "chamaMetaBatida": "Meta de hoje batida!",
+  "@chamaMetaBatida": {},
+  "chamaEmRisco": "Pratique hoje para não apagar a chama",
+  "@chamaEmRisco": {},
+  "chamaComoAcender": "Bata a meta de hoje para acender a chama",
+  "@chamaComoAcender": {},
+  "chamaFaltamHoras": "faltam {h}h",
+  "@chamaFaltamHoras": {
+    "placeholders": {
+      "h": {
+        "type": "String"
+      }
+    }
+  },
+  "chamaMetaDoDia": "Meta do dia: {feitos} de {meta} pontos",
+  "@chamaMetaDoDia": {
+    "placeholders": {
+      "feitos": {
+        "type": "String"
+      },
+      "meta": {
+        "type": "String"
+      }
+    }
+  },
+  "chamaComoPontua": "1 mensagem = 1 ponto · 1 cena = 5 pontos",
+  "@chamaComoPontua": {},
+  "chamaMudarMeta": "Mudar meta",
+  "@chamaMudarMeta": {},
+  "chamaSemana": "D,S,T,Q,Q,S,S",
+  "@chamaSemana": {},
+  "metaTitulo": "Sua meta diária",
+  "@metaTitulo": {},
+  "metaDescricao": "A chama só cresce nos dias em que você bate a meta. Abrir o app não conta.",
+  "@metaDescricao": {},
+  "metaLeve": "Leve",
+  "@metaLeve": {},
+  "metaLeveDesc": "3 pontos: 3 mensagens",
+  "@metaLeveDesc": {},
+  "metaNormal": "Normal",
+  "@metaNormal": {},
+  "metaNormalDesc": "5 pontos: 1 cena ou 5 mensagens",
+  "@metaNormalDesc": {},
+  "metaPuxada": "Puxada",
+  "@metaPuxada": {},
+  "metaPuxadaDesc": "10 pontos: 2 cenas ou 10 mensagens",
+  "@metaPuxadaDesc": {},
+  "metaRecomendada": "Recomendada",
+  "@metaRecomendada": {},
+  "erroMeta": "Não foi possível mudar a meta. Tente novamente.",
+  "@erroMeta": {},
+  "trilhaTitulo": "Sua trilha",
+  "@trilhaTitulo": {},
+  "trilhaDescricao": "Cenas com objetivo, em ordem. Conclua uma para liberar a próxima.",
+  "@trilhaDescricao": {},
+  "cenaDoDia": "Cena do dia",
+  "@cenaDoDia": {},
+  "comecarCena": "Começar",
+  "@comecarCena": {},
+  "trilhaTudoFeito": "Você já fez as cenas de hoje. Repita uma para tirar 3 estrelas!",
+  "@trilhaTudoFeito": {},
+  "trilhaConcluaAnterior": "Conclua “{cena}” para liberar esta cena.",
+  "@trilhaConcluaAnterior": {
+    "placeholders": {
+      "cena": {
+        "type": "String"
+      }
+    }
+  },
+  "trilhaProgresso": "{feitas} de {total}",
+  "@trilhaProgresso": {
+    "placeholders": {
+      "feitas": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "temaAmigos": "Com os amigos",
+  "@temaAmigos": {},
+  "temaCafe": "Café e restaurante",
+  "@temaCafe": {},
+  "temaEncontros": "Encontros",
+  "@temaEncontros": {},
+  "temaTrabalho": "Trabalho",
+  "@temaTrabalho": {},
+  "conversaLivre": "Conversa livre",
+  "@conversaLivre": {},
+  "conversaLivreDescricao": "Fale sobre qualquer assunto com um Ringo.",
+  "@conversaLivreDescricao": {}
 }

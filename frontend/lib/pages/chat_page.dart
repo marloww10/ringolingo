@@ -1187,8 +1187,10 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
           auth.atualizarStreak(recompensas.sequencia);
         }
       }
-      // Praticou hoje: o lembrete de hoje não precisa mais tocar.
-      LembreteService.marcarPraticaDeHoje(streak: AuthProvider().streak ?? 0);
+      // Bateu a meta de hoje: o lembrete de hoje não precisa mais tocar.
+      if (recompensas == null || recompensas.metaDeHojeBatida) {
+        LembreteService.marcarPraticaDeHoje(streak: AuthProvider().streak ?? 0);
+      }
 
       if (_emCena && dados != null) {
         final passosAntes = _passosFeitos.length;
@@ -1231,7 +1233,7 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
         (r.missoes.isNotEmpty ||
             r.conquistas.isNotEmpty ||
             r.subiuDeNivel ||
-            (r.primeiraDoDia && r.sequencia > 0));
+            (r.metaConcluidaAgora && r.sequencia > 0));
     if (!temFesta && !abrirResumo) return;
     await Future.delayed(Duration(milliseconds: abrirResumo ? 1500 : 900));
     if (!mounted) return;

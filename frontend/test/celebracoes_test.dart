@@ -11,7 +11,7 @@ import 'package:ringolingo/widgets/celebracoes.dart';
 Recompensas _recompensas({
   List<RecompensaItem> missoes = const [],
   List<RecompensaItem> conquistas = const [],
-  bool primeiraDoDia = false,
+  bool metaConcluidaAgora = false,
   int sequencia = 0,
 }) => Recompensas(
   xpGanho: 10,
@@ -22,7 +22,8 @@ Recompensas _recompensas({
   xpNecessario: 200,
   missoes: missoes,
   conquistas: conquistas,
-  primeiraDoDia: primeiraDoDia,
+  primeiraDoDia: false,
+  metaConcluidaAgora: metaConcluidaAgora,
   sequencia: sequencia,
 );
 
@@ -63,6 +64,9 @@ void main() {
             {'nome': 'Primeiros passos', 'xp': 25},
           ],
           'primeiraDoDia': true,
+          'metaConcluidaAgora': true,
+          'pontosHoje': 6,
+          'meta': 5,
           'sequencia': 3,
         },
       })!;
@@ -71,6 +75,8 @@ void main() {
       expect(r.missoes.single.nome, 'Conversador');
       expect(r.conquistas.single.xp, 25);
       expect(r.primeiraDoDia, isTrue);
+      expect(r.metaConcluidaAgora, isTrue);
+      expect(r.metaDeHojeBatida, isTrue);
       expect(r.sequencia, 3);
     });
 
@@ -116,9 +122,9 @@ void main() {
     expect(find.text('CONQUISTA DESBLOQUEADA'), findsNothing);
   });
 
-  testWidgets('primeira mensagem do dia: aviso da sequência', (tester) async {
+  testWidgets('bateu a meta do dia: aviso da chama', (tester) async {
     await tester.pumpWidget(
-      _tela(_recompensas(primeiraDoDia: true, sequencia: 4)),
+      _tela(_recompensas(metaConcluidaAgora: true, sequencia: 4)),
     );
     await tester.tap(find.text('festa'));
     await tester.pump(const Duration(milliseconds: 500));
@@ -129,7 +135,7 @@ void main() {
 
   testWidgets('marco de 7 dias: tela cheia', (tester) async {
     await tester.pumpWidget(
-      _tela(_recompensas(primeiraDoDia: true, sequencia: 7)),
+      _tela(_recompensas(metaConcluidaAgora: true, sequencia: 7)),
     );
     await tester.tap(find.text('festa'));
     await tester.pump(const Duration(seconds: 1));

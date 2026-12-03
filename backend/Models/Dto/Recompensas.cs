@@ -6,7 +6,8 @@ namespace Ringolingo.Models.Dto
     /// <summary>
     /// O que uma mensagem trouxe de novo, para o app comemorar: XP ganho (da
     /// mensagem, missões e conquistas), nível antes e depois, barra do nível,
-    /// missões concluídas, conquistas novas e a sequência de dias.
+    /// missões concluídas, conquistas novas, a sequência de dias e a meta do
+    /// dia (MetaConcluidaAgora só na mensagem que bateu a meta).
     /// </summary>
     public record Recompensas(
         int XpGanho,
@@ -18,5 +19,8 @@ namespace Ringolingo.Models.Dto
         List<RecompensaItem> Missoes,
         List<RecompensaItem> Conquistas,
         bool PrimeiraDoDia,
-        int Sequencia);
+        int Sequencia,
+        bool MetaConcluidaAgora,
+        int PontosHoje,
+        int Meta);
 }

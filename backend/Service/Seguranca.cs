@@ -190,6 +190,7 @@ namespace Ringolingo.Service
         public const string IndiceConquista = "IX_conquistaUsuarios_UsuarioId_ConquistaId";
         public const string IndiceAmizade = "IX_Amizades_UsuarioId_AmigoId";
         public const string IndiceMensagensSessao = "IX_Mensagens_SessaoId";
+        public const string IndiceDiaPraticado = "IX_DiasPraticados_UsuarioId_Data";
 
         /// <summary>
         /// Para um banco que já existia (o EnsureCreated não mexe nele): corrige
@@ -215,6 +216,7 @@ namespace Ringolingo.Service
             $@"CREATE UNIQUE INDEX IF NOT EXISTS ""{IndiceConquista}"" ON ""conquistaUsuarios"" (""UsuarioId"", ""ConquistaId"");",
             $@"CREATE UNIQUE INDEX IF NOT EXISTS ""{IndiceAmizade}"" ON ""Amizades"" (""UsuarioId"", ""AmigoId"");",
             $@"CREATE INDEX IF NOT EXISTS ""{IndiceMensagensSessao}"" ON ""Mensagens"" (""SessaoId"");",
+            $@"CREATE UNIQUE INDEX IF NOT EXISTS ""{IndiceDiaPraticado}"" ON ""DiasPraticados"" (""UsuarioId"", ""Data"");",
         ];
     }
 }

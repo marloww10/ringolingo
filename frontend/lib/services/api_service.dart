@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:ringolingo/models/sequencia_model.dart';
 import 'package:ringolingo/models/cena_model.dart';
 import 'package:ringolingo/models/conquista_model.dart';
 import 'package:ringolingo/models/missao_model.dart';
@@ -336,6 +337,41 @@ class ApiService {
       return 0;
     } catch (e) {
       return 0;
+    }
+  }
+
+  /// A chama (dias seguidos, recorde, meta do dia e a última semana).
+  /// null = erro (ou servidor antigo, sem a rota).
+  static Future<SequenciaModel?> buscarSequencia(String token) async {
+    try {
+      final r = await http
+          .get(Uri.parse('$baseUrl/Usuario/Sequencia'), headers: _cabecalhos(token))
+          .timeout(const Duration(seconds: 15));
+      verificarSessao(r);
+      if (r.statusCode != 200) return null;
+      final json = _json(r);
+      return json is Map ? SequenciaModel.fromJson(Map<String, dynamic>.from(json)) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Muda a meta diária (3, 5 ou 10 pontos). Devolve a chama atualizada, ou null.
+  static Future<SequenciaModel?> definirMetaDiaria(String token, int meta) async {
+    try {
+      final r = await http
+          .put(
+            Uri.parse('$baseUrl/Usuario/MetaDiaria'),
+            headers: _cabecalhos(token),
+            body: jsonEncode({'meta': meta}),
+          )
+          .timeout(const Duration(seconds: 15));
+      verificarSessao(r);
+      if (r.statusCode != 200) return null;
+      final json = _json(r);
+      return json is Map ? SequenciaModel.fromJson(Map<String, dynamic>.from(json)) : null;
+    } catch (_) {
+      return null;
     }
   }
 

@@ -21,7 +21,8 @@ bool _semAnimacao(BuildContext context) =>
 
 /// Comemora o que uma mensagem trouxe, uma coisa de cada vez:
 /// missões (aviso no topo) → conquistas (tela cheia) → nível (tela de
-/// nível) → sequência do dia (aviso, ou tela cheia nos marcos).
+/// nível) → chama do dia, quando a meta é batida (aviso, ou tela cheia nos
+/// marcos).
 Future<void> celebrar(BuildContext context, Recompensas r) async {
   for (final missao in r.missoes) {
     if (!context.mounted) return;
@@ -44,7 +45,8 @@ Future<void> celebrar(BuildContext context, Recompensas r) async {
       context,
     ).push(MaterialPageRoute(builder: (_) => LevelUpPage(novoNivel: r.nivel)));
   }
-  if (r.primeiraDoDia && r.sequencia > 0 && context.mounted) {
+  // A chama cresce quando a meta do dia é batida (não na primeira mensagem).
+  if (r.metaConcluidaAgora && r.sequencia > 0 && context.mounted) {
     if (marcosDeSequencia.contains(r.sequencia)) {
       await mostrarMarcoDeSequencia(context, r.sequencia);
     } else {
