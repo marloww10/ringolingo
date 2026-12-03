@@ -48,6 +48,35 @@ namespace Ringolingo.Controllers
             return Ok(new { UsuarioId = usuarioId, Streak = streak });
         }
 
+        /// <summary>A chama: dias seguidos, recorde, meta do dia e a última semana.</summary>
+        [Authorize]
+        [HttpGet("Sequencia")]
+        public async Task<IActionResult> GetSequencia()
+        {
+            var usuarioIdClaim = User.FindFirst("UserId");
+            if (usuarioIdClaim == null) return Unauthorized();
+            return Ok(await Sequencia.Resumo(_context, int.Parse(usuarioIdClaim.Value)));
+        }
+
+        /// <summary>Muda a meta diária (3 = leve, 5 = normal, 10 = puxada).</summary>
+        [Authorize]
+        [HttpPut("MetaDiaria")]
+        public async Task<IActionResult> DefinirMetaDiaria([FromBody] MetaDiariaDto dto)
+        {
+            var usuarioIdClaim = User.FindFirst("UserId");
+            if (usuarioIdClaim == null) return Unauthorized();
+            var usuarioId = int.Parse(usuarioIdClaim.Value);
+            if (!Sequencia.MetaValida(dto.Meta))
+                return BadRequest(new { mensagem = "Meta inválida. Use 3, 5 ou 10." });
+            var usuario = await _context.Usuarios.FirstOrDefaultAsync(u => u.Id == usuarioId);
+            if (usuario == null) return NotFound();
+            usuario.MetaDiaria = dto.Meta;
+            await _context.SaveChangesAsync();
+            // Baixou a meta e já tinha pontos suficientes hoje: o dia conta agora.
+            await Sequencia.RegistrarPratica(_context, _xpService, usuarioId);
+            return Ok(await Sequencia.Resumo(_context, usuarioId));
+        }
+
         [Authorize]
         [HttpGet("XP")]
         public async Task<IActionResult> GetXp()
@@ -114,6 +143,7 @@ namespace Ringolingo.Controllers
             await _context.conquistaUsuarios.Where(c => c.UsuarioId == usuarioId).ExecuteDeleteAsync();
             await _context.Amizades.Where(a => a.UsuarioId == usuarioId || a.AmigoId == usuarioId).ExecuteDeleteAsync();
             await _context.Denuncias.Where(d => d.UsuarioId == usuarioId).ExecuteDeleteAsync();
+            await _context.DiasPraticados.Where(d => d.UsuarioId == usuarioId).ExecuteDeleteAsync();
             var apagados = await _context.Usuarios.Where(u => u.Id == usuarioId).ExecuteDeleteAsync();
             await transacao.CommitAsync();
 

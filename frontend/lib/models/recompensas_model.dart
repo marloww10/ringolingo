@@ -25,6 +25,11 @@ class Recompensas {
   final bool primeiraDoDia;
   final int sequencia;
 
+  /// Esta mensagem bateu a meta do dia: a chama cresceu.
+  final bool metaConcluidaAgora;
+  final int pontosHoje;
+  final int meta;
+
   const Recompensas({
     required this.xpGanho,
     required this.nivelAnterior,
@@ -36,7 +41,12 @@ class Recompensas {
     required this.conquistas,
     required this.primeiraDoDia,
     required this.sequencia,
+    this.metaConcluidaAgora = false,
+    this.pontosHoje = 0,
+    this.meta = 5,
   });
+
+  bool get metaDeHojeBatida => pontosHoje >= meta;
 
   bool get subiuDeNivel => nivel > nivelAnterior;
 
@@ -63,6 +73,9 @@ class Recompensas {
       conquistas: itens('conquistas'),
       primeiraDoDia: json['primeiraDoDia'] == true,
       sequencia: inteiro('sequencia'),
+      metaConcluidaAgora: json['metaConcluidaAgora'] == true,
+      pontosHoje: inteiro('pontosHoje'),
+      meta: inteiro('meta') == 0 ? 5 : inteiro('meta'),
     );
   }
 }

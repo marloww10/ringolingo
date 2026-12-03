@@ -50,6 +50,22 @@ namespace Ringolingo.Controllers
                 .Select(h => h.Motivo)
                 .ToListAsync();
 
+            // Trilha: quantas vezes cada cena foi concluída e a melhor nota
+            // (3 estrelas sem correções, 2 com até 2, 1 com mais), por idioma.
+            var concluidas = await _context.Sessaos
+                .Where(s => s.UsuarioId == usuarioId && s.Idioma == idioma && s.CenaId != null && s.CenaConcluida)
+                .Select(s => new { s.Id, s.PersonaId, s.CenaId })
+                .ToListAsync();
+            var idsConcluidas = concluidas.Select(s => s.Id).ToList();
+            var correcoesPorSessao = (await CorrecoesDe(_context.Mensagens.Where(m => idsConcluidas.Contains(m.SessaoId))))
+                .GroupBy(c => c.Resposta.SessaoId)
+                .ToDictionary(g => g.Key, g => g.Count());
+            int Melhor(int personaId, string cenaId) => concluidas
+                .Where(s => s.PersonaId == personaId && s.CenaId == cenaId)
+                .Select(s => Cenas.Estrelas(correcoesPorSessao.GetValueOrDefault(s.Id)))
+                .DefaultIfEmpty(0)
+                .Max();
+
             var lista = Cenas.Todas
                 .Select((cena, ordem) => (cena, ordem, persona: personas.FirstOrDefault(p => p.Nome == cena.Persona)))
                 .Where(x => x.persona != null)
@@ -66,6 +82,8 @@ namespace Ringolingo.Controllers
                     bloqueada = nivel < x.persona.NivelNecessario,
                     concluidaHoje = feitasHoje.Contains(Cenas.MotivoXp(x.cena)),
                     emAndamento = emAndamento.Any(a => a.PersonaId == x.persona.Id && a.CenaId == x.cena.Id),
+                    vezesConcluida = concluidas.Count(s => s.PersonaId == x.persona.Id && s.CenaId == x.cena.Id),
+                    estrelas = Melhor(x.persona.Id, x.cena.Id),
                 });
             return Ok(lista);
         }

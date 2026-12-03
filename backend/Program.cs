@@ -244,6 +244,10 @@ namespace Ringolingo
                     @"ALTER TABLE ""Usuarios"" ADD COLUMN IF NOT EXISTS ""TermosAceitosEm"" timestamp without time zone NULL;");
                 db.Database.ExecuteSqlRaw(
                     @"ALTER TABLE ""Usuarios"" ADD COLUMN IF NOT EXISTS ""VersaoTermos"" text NULL;");
+                db.Database.ExecuteSqlRaw(
+                    @"ALTER TABLE ""Usuarios"" ADD COLUMN IF NOT EXISTS ""MetaDiaria"" integer NOT NULL DEFAULT 5;");
+                db.Database.ExecuteSqlRaw(
+                    @"ALTER TABLE ""Usuarios"" ADD COLUMN IF NOT EXISTS ""RecordeSequencia"" integer NOT NULL DEFAULT 0;");
 
                 // Tabelas novas (denúncias e amizades) num banco que já existia.
                 db.Database.ExecuteSqlRaw(
@@ -260,6 +264,20 @@ namespace Ringolingo
                         ""UsuarioId"" integer NOT NULL,
                         ""AmigoId"" integer NOT NULL,
                         ""CriadaEm"" timestamp without time zone NOT NULL);");
+                db.Database.ExecuteSqlRaw(
+                    @"CREATE TABLE IF NOT EXISTS ""DiasPraticados"" (
+                        ""Id"" serial PRIMARY KEY,
+                        ""UsuarioId"" integer NOT NULL,
+                        ""Data"" timestamp without time zone NOT NULL,
+                        ""CriadoEm"" timestamp without time zone NOT NULL);");
+                // Primeira vez com a tabela: os dias de antes (com pelo menos uma
+                // mensagem) entram, para ninguém perder a chama na atualização.
+                if (!db.DiasPraticados.Any())
+                    db.Database.ExecuteSqlRaw(
+                        @"INSERT INTO ""DiasPraticados"" (""UsuarioId"", ""Data"", ""CriadoEm"")
+                          SELECT DISTINCT m.""UsuarioId"", date_trunc('day', m.""EnviadaEm""), now()
+                          FROM ""Mensagens"" m
+                          WHERE m.""EhIa"" IS NOT TRUE AND m.""EnviadaEm"" < date_trunc('day', now());");
 
                 // Missões e conquistas novas num banco que já existia.
                 foreach (var m in Catalogo.Missoes())

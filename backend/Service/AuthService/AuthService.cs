@@ -161,8 +161,6 @@ namespace Ringolingo.Service.AuthService
                 if (!jaGanhouHoje)
                     await _xpService.GanharXpPorLoginAsync(usuario.Id);
 
-                await _xpService.VerificarSequenciaDiasAsync(usuario.Id);
-
                 resposta.Dados = new RespostaLogin
                 {
                     Id = usuario.Id,
@@ -273,8 +271,6 @@ namespace Ringolingo.Service.AuthService
 
                 if (!jaGanhouHoje)
                     await _xpService.GanharXpPorLoginAsync(usuario.Id);
-
-                await _xpService.VerificarSequenciaDiasAsync(usuario.Id);
 
                 resposta.Dados = new RespostaLogin
                 {

@@ -23,6 +23,7 @@ namespace Ringolingo.Data
         public DbSet<MissaoUsuario> missaoUsuarios {get; set;}
         public DbSet<Denuncia> Denuncias { get; set; }
         public DbSet<Amizade> Amizades { get; set; }
+        public DbSet<DiaPraticado> DiasPraticados { get; set; }
 
 
 
@@ -40,6 +41,7 @@ namespace Ringolingo.Data
             modelBuilder.Entity<ConquistaUsuario>().HasIndex(c => new { c.UsuarioId, c.ConquistaId }).IsUnique().HasDatabaseName(Seguranca.IndiceConquista);
             // - uma amizade por par;
             modelBuilder.Entity<Amizade>().HasIndex(a => new { a.UsuarioId, a.AmigoId }).IsUnique().HasDatabaseName(Seguranca.IndiceAmizade);
+            modelBuilder.Entity<DiaPraticado>().HasIndex(d => new { d.UsuarioId, d.Data }).IsUnique().HasDatabaseName(Seguranca.IndiceDiaPraticado);
             // - histórico rápido (cada conversa busca as mensagens pela sessão).
             modelBuilder.Entity<Mensagem>().HasIndex(m => m.SessaoId).HasDatabaseName(Seguranca.IndiceMensagensSessao);
 

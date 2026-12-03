@@ -87,7 +87,14 @@ namespace Ringolingo.Service
                     codigoDeAmigo = u.CodigoAmigo,
                     termosAceitosEm = u.TermosAceitosEm,
                     versaoDosTermos = u.VersaoTermos,
+                    metaDiaria = u.MetaDiaria,
+                    recordeDeSequencia = u.RecordeSequencia,
                 },
+                diasComMetaBatida = await db.DiasPraticados.AsNoTracking()
+                    .Where(d => d.UsuarioId == usuarioId)
+                    .OrderBy(d => d.Data)
+                    .Select(d => d.Data)
+                    .ToListAsync(),
                 conversas = sessoes.Select(s => new
                 {
                     ringo = nomesDosRingos.GetValueOrDefault(s.PersonaId, ""),

@@ -73,7 +73,7 @@ public class RecompensasTests
         lista.EnumerateArray().Select(i => i.GetProperty("Nome").GetString()!).ToList();
 
     [Fact]
-    public async Task Primeira_mensagem_traz_xp_primeira_conquista_e_sequencia()
+    public async Task Primeira_mensagem_traz_xp_e_primeira_conquista()
     {
         var (_, chat) = Montar();
 
@@ -82,8 +82,31 @@ public class RecompensasTests
         Assert.True(r.GetProperty("PrimeiraDoDia").GetBoolean());
         Assert.True(r.GetProperty("XpGanho").GetInt32() > 0);
         Assert.Contains("Primeiros passos", Nomes(r.GetProperty("Conquistas")));
-        Assert.Equal(1, r.GetProperty("Sequencia").GetInt32());
         Assert.True(r.GetProperty("XpNecessario").GetInt32() > 0);
+        // Uma mensagem (1 ponto) ainda não bate a meta normal (5 pontos).
+        Assert.Equal(0, r.GetProperty("Sequencia").GetInt32());
+        Assert.False(r.GetProperty("MetaConcluidaAgora").GetBoolean());
+        Assert.Equal(1, r.GetProperty("PontosHoje").GetInt32());
+        Assert.Equal(5, r.GetProperty("Meta").GetInt32());
+    }
+
+    [Fact]
+    public async Task A_quinta_mensagem_bate_a_meta_e_acende_a_chama_uma_vez()
+    {
+        var (_, chat) = Montar();
+        var vezes = 0;
+        JsonElement ultima = default;
+        for (var i = 0; i < 7; i++)
+        {
+            ultima = await Enviar(chat);
+            if (ultima.GetProperty("MetaConcluidaAgora").GetBoolean())
+            {
+                vezes++;
+                Assert.Equal(5, ultima.GetProperty("PontosHoje").GetInt32());
+            }
+        }
+        Assert.Equal(1, vezes);
+        Assert.Equal(1, ultima.GetProperty("Sequencia").GetInt32());
     }
 
     [Fact]

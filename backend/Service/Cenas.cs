@@ -85,6 +85,9 @@ namespace Ringolingo.Service
         /// <summary>Motivo no HistoricoXp — também marca a cena como feita no dia.</summary>
         public static string MotivoXp(Cena cena) => $"Cena:{cena.Persona}:{cena.Id}";
 
+        /// <summary>Nota da cena: 3 estrelas sem correções, 2 com até 2, 1 com mais.</summary>
+        public static int Estrelas(int correcoes) => correcoes == 0 ? 3 : correcoes <= 2 ? 2 : 1;
+
         /// <summary>Passos feitos guardados na sessão ("1,3") → conjunto de números.</summary>
         public static SortedSet<int> LerPassos(string? texto, Cena cena)
         {

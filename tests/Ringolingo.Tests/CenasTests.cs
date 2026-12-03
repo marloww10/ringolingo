@@ -146,6 +146,14 @@ public class CenasTests
         var repetida = Corpo(await chat.EnviarNaCena(new EnviarCenaDto { SessaoId = nova, Conteudo = "Coffee, how much, the bill." }));
         Assert.Equal(0, repetida.GetProperty("xpGanho").GetInt32());
         Assert.True(repetida.GetProperty("xpJaGanhoHoje").GetBoolean());
+        // Concluir a cena bate a meta do dia (cena = 5 pontos): a chama acende.
+        Assert.True(r3.GetProperty("recompensas").GetProperty("MetaConcluidaAgora").GetBoolean());
+
+        // Trilha: duas conclusões; a melhor nota é a da tentativa sem correções.
+        var cafe = Corpo(await chat.ListarCenas()).EnumerateArray()
+            .Single(c => c.GetProperty("id").GetString() == "pedir_cafe");
+        Assert.Equal(2, cafe.GetProperty("vezesConcluida").GetInt32());
+        Assert.Equal(3, cafe.GetProperty("estrelas").GetInt32());
     }
 
     [Fact]

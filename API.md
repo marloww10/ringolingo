@@ -72,9 +72,11 @@ Corpo: `{ "conteudo": "I have 20 years", "nomePersona": "BestFriend" }`
   "recompensas": { "xpGanho": 55, "nivelAnterior": 1, "nivel": 2, "xpTotal": 210, "xpDoNivel": 10, "xpNecessario": 300,
                    "missoes": [ { "nome": "Conversador", "xp": 30 } ],
                    "conquistas": [ { "nome": "Primeiros passos", "xp": 25 } ],
-                   "primeiraDoDia": true, "sequencia": 3 } }
+                   "primeiraDoDia": true, "sequencia": 3,
+                   "metaConcluidaAgora": true, "pontosHoje": 5, "meta": 5 } }
 ```
 `recompensas` (**PR 19**): o que **esta** mensagem trouxe de novo, para o app comemorar. `xpGanho` soma a mensagem, a primeira do dia, as missões e as conquistas. `missoes` e `conquistas` trazem só as concluídas agora (o `nome` é a chave de tradução do app). `sequencia` é a sequência de dias depois da mensagem.
+**PR 22**: `metaConcluidaAgora` vem `true` só na mensagem que bateu a meta diária (a chama cresceu). `pontosHoje` e `meta` mostram o progresso do dia (mensagem = 1 ponto, cena concluída = 5).
 Erros: 400 `"A mensagem não pode estar vazia."` / `"A mensagem é longa demais (máx. 1000 caracteres)."` · 404 `"Persona não encontrada"` · 403 `"Esse Ringo ainda está bloqueado."` · 429 `"O Ringo atingiu o limite de mensagens. Tente novamente em 1 minuto!"` · 503 `"O Ringo está indisponível agora. Tente novamente."`. Se a IA falha, **nada é salvo**: dá para reenviar sem duplicar.
 
 ### `GET /Chat/Historico?NomePersona=BestFriend&page=1&pageSize=20` · login · desde a dev (PR 3)
@@ -118,9 +120,11 @@ Cada tentativa de cena é uma conversa própria, fora do chat normal.
 ### `GET /Chat/Cenas` · login
 ```json
 [ { "id": "pedir_cafe", "nomePersona": "Garçom", "dificuldade": "facil", "passos": 3, "xp": 50,
-    "nivelNecessario": 1, "bloqueada": false, "concluidaHoje": false, "emAndamento": true } ]
+    "nivelNecessario": 1, "bloqueada": false, "concluidaHoje": false, "emAndamento": true,
+    "vezesConcluida": 2, "estrelas": 3 } ]
 ```
 `dificuldade`: `facil` ou `medio`. As bloqueadas vêm no fim.
+`vezesConcluida` e `estrelas` (**PR 22**, para a trilha): quantas vezes a cena foi concluída no idioma praticado e a melhor nota (3 estrelas sem correções, 2 com até 2, 1 com mais; 0 = nunca concluída).
 
 ### `POST /Chat/Cenas/Iniciar` · login
 Corpo: `{ "nomePersona": "Garçom", "cenaId": "pedir_cafe", "recomecar": false }`. Continua a tentativa em andamento ou começa outra (o Ringo manda a primeira fala). `recomecar: true` descarta a tentativa em andamento.
@@ -172,7 +176,20 @@ Todas as conquistas, da mais fácil para a mais difícil; antes de responder, li
 `{ "usuarioId": 1, "nivel": 2, "xpTotal": 405, "xpDoNivel": 205, "xpNecessarioProximoNivel": 300 }`
 
 ### `GET /Usuario/Streak` · login · desde a dev (PR 3)
-`{ "usuarioId": 1, "streak": 4 }`: dias seguidos de prática.
+`{ "usuarioId": 1, "streak": 4 }`: dias seguidos com a meta diária batida.
+**PR 22**: só conta o dia em que a **meta diária** é batida (mensagem = 1 ponto, cena concluída = 5). Antes contava qualquer dia com XP, e o XP do login mantinha a chama só de abrir o app. Na primeira vez que o servidor sobe com o PR 22, os dias de antes com pelo menos uma mensagem entram, para ninguém perder a chama.
+
+### `GET /Usuario/Sequencia` · login · **PR 22**
+A chama, para o card do início:
+```json
+{ "atual": 4, "recorde": 9, "meta": 5, "pontosHoje": 2, "feitaHoje": false, "emRisco": true,
+  "segundosAteMeiaNoite": 18000,
+  "semana": [ { "dia": "2026-11-27", "feito": true, "hoje": false }, ..., { "dia": "2026-12-03", "feito": false, "hoje": true } ] }
+```
+`semana`: os últimos 7 dias, terminando hoje. `emRisco`: tem chama e ainda não bateu a meta de hoje.
+
+### `PUT /Usuario/MetaDiaria` · login · **PR 22**
+Corpo: `{ "meta": 5 }` (3 = leve, 5 = normal, 10 = puxada). Devolve a chama atualizada (igual ao `GET /Usuario/Sequencia`); se a meta nova já foi batida hoje, o dia conta na hora. 400 `"Meta inválida. Use 3, 5 ou 10."`.
 
 ### `GET /Usuario/Ranking?tipo=geral&escopo=todos` · login · desde a dev (PR 6)
 `tipo`: `geral` (XP total), `semanal` ou `mensal` (XP ganho no período). `escopo`: `todos` ou `amigos`.
@@ -218,7 +235,7 @@ Corpo: `{ "tem13AnosOuMais": true }` → `{ "versao": "2026-12-01", "aceitoEm": 
 Registra o aceite da versão atual dos Termos de Uso e da Política de Privacidade. Erro: 400 `"O RingoLingo é para quem tem 13 anos ou mais."`.
 
 ### `GET /Usuario/MeusDados` · login · **PR 11**
-Tudo o que o servidor guarda sobre a pessoa (direito de acesso e portabilidade, LGPD art. 18), como arquivo `meus-dados-ringolingo.json`: `conta` (sem senha), `conversas` (com as mensagens), `historicoDeXp`, `missoes`, `conquistas`, `amigos`, `denuncias`. Limite: 5 vezes por hora.
+Tudo o que o servidor guarda sobre a pessoa (direito de acesso e portabilidade, LGPD art. 18), como arquivo `meus-dados-ringolingo.json`: `conta` (sem senha; desde o PR 22 com `metaDiaria` e `recordeDeSequencia`), `conversas` (com as mensagens), `historicoDeXp`, `missoes`, `conquistas`, `amigos`, `denuncias` e `diasComMetaBatida` (PR 22). Limite: 5 vezes por hora.
 
 ### `PUT /Usuario/Nome` · login · **PR 11**
 Corpo: `{ "nome": "Ana Clara" }` → `{ "nome": "Ana Clara" }`

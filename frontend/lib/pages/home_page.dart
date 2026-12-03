@@ -1,6 +1,9 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:ringolingo/widgets/trilha_cenas.dart';
+import 'package:ringolingo/widgets/card_chama.dart';
+import 'package:ringolingo/models/sequencia_model.dart';
 import 'package:ringolingo/widgets/celebracoes.dart';
 import 'package:ringolingo/widgets/ringo/ringo_animado.dart';
 import 'package:ringolingo/widgets/botao_ringo.dart';
@@ -52,6 +55,9 @@ class _HomePageState extends State<HomePage> {
   /// Cenas (null enquanto carrega); [_erroCenas] se não deu para buscar.
   List<CenaModel>? _cenas;
   bool _erroCenas = false;
+
+  /// A chama (sequência de dias e meta diária). null enquanto carrega.
+  SequenciaModel? _sequencia;
 
   /// Resumo dos últimos 7 dias (null enquanto carrega ou se der erro).
   Map<String, dynamic>? _resumo;
@@ -166,181 +172,53 @@ class _HomePageState extends State<HomePage> {
     _buscarResumo();
   }
 
-  Widget _secaoCenas() {
-    final t = context.t;
-    final cenas = _cenas;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          t.cenasTitulo,
-          style: GoogleFonts.poppins(fontSize: 20, fontWeight: FontWeight.w500),
+  Future<void> _mudarMeta() async {
+    final atual = _sequencia?.meta ?? SequenciaModel.metaNormal;
+    final meta = await escolherMetaDiaria(context, atual);
+    final token = AuthProvider().token;
+    if (meta == null || meta == atual || token == null || !mounted) return;
+    final nova = await ApiService.definirMetaDiaria(token, meta);
+    if (!mounted) return;
+    if (nova == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(context.t.erroMeta),
+          backgroundColor: Colors.redAccent,
         ),
-        Text(
-          t.cenasDescricao,
-          style: TextStyle(fontSize: 13, color: context.corTextoSuave),
-        ),
-        const SizedBox(height: 10),
-        if (_erroCenas && cenas == null)
-          _erroInline(
-            mensagem: t.erroCenas,
-            onTentar: () {
-              setState(() => _erroCenas = false);
-              _buscarCenas();
-            },
-          )
-        else
-          SizedBox(
-            height: 150,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.only(bottom: 6),
-              itemCount: cenas?.length ?? 3,
-              separatorBuilder: (_, _) => const SizedBox(width: 10),
-              itemBuilder: (context, i) => cenas == null
-                  ? _shimmerBox(width: 210, height: 140, radius: 12)
-                  : _cartaoCena(cenas[i]),
-            ),
-          ),
-        const SizedBox(height: 24),
-      ],
-    );
+      );
+      return;
+    }
+    setState(() {
+      _sequencia = nova;
+      _streak = nova.atual;
+    });
+    AuthProvider().atualizarStreak(nova.atual);
   }
 
-  Widget _cartaoCena(CenaModel cena) {
-    final t = context.t;
-    final ringo = _ringos.where((r) => r.nome == cena.nomePersona).firstOrNull;
-    final cor = cena.bloqueada ? Colors.grey.shade400 : Cores.azul;
-
-    // Canto direito: o estado da cena para a pessoa.
-    final Widget estado;
-    if (cena.bloqueada) {
-      estado = Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.lock_rounded, size: 14, color: Colors.grey),
-          const SizedBox(width: 3),
-          Text(
-            t.nivelCurto('${cena.nivelNecessario}'),
-            style: const TextStyle(fontSize: 12, color: Colors.grey),
-          ),
-        ],
-      );
-    } else if (cena.emAndamento) {
-      estado = Text(
-        t.cenaEmAndamento,
-        style: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: Color(0xFFE07B00),
-        ),
-      );
-    } else if (cena.concluidaHoje) {
-      estado = Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.check_circle_rounded, size: 15, color: Colors.green),
-          const SizedBox(width: 3),
-          Text(
-            t.cenaFeitaHoje,
-            style: const TextStyle(fontSize: 12, color: Colors.green),
-          ),
-        ],
-      );
-    } else {
-      estado = Text(
-        '+${cena.xp} XP',
-        style: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
-          color: Cores.azul,
+  /// A trilha de cenas (ou o esqueleto enquanto carrega, ou o erro).
+  Widget _secaoTrilha() {
+    final cenas = _cenas;
+    if (_erroCenas && cenas == null) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 24),
+        child: _erroInline(
+          mensagem: context.t.erroCenas,
+          onTentar: () {
+            setState(() => _erroCenas = false);
+            _buscarCenas();
+          },
         ),
       );
     }
-
-    return Semantics(
-      button: true,
-      child: ToqueComEscala(
-        onTap: () => _abrirCena(cena),
-        child: Container(
-          width: 210,
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
-          decoration: BoxDecoration(
-            color: context.corSuperficie,
-            borderRadius: BorderRadius.circular(12),
-            border: Border(
-              bottom: BorderSide(color: cor, width: 6),
-              left: BorderSide(color: cor, width: 2),
-              right: BorderSide(color: cor, width: 2),
-              top: BorderSide(color: cor, width: 2),
-            ),
-          ),
-          child: Opacity(
-            opacity: cena.bloqueada ? 0.55 : 1,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 13,
-                      backgroundColor: Cores.azul.withValues(alpha: 0.12),
-                      backgroundImage: ringo == null
-                          ? null
-                          : NetworkImage(
-                              '${ApiService.baseUrl}${ringo.imagemUrl}',
-                            ),
-                      onBackgroundImageError: ringo == null ? null : (_, _) {},
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        t.nomeRingo(cena.nomePersona),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: context.corTextoSuave,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Expanded(
-                  child: Text(
-                    t.tituloCena(cena.id),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.poppins(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      height: 1.25,
-                    ),
-                  ),
-                ),
-                Row(
-                  children: [
-                    Text(
-                      t.dificuldadeEPassos(
-                        t.dificuldade(cena.dificuldade),
-                        '${cena.passos}',
-                      ),
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: context.corTextoSuave,
-                      ),
-                    ),
-                    const Spacer(),
-                    estado,
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    if (cenas == null) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 24),
+        child: _shimmerBox(width: double.infinity, height: 180, radius: 16),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 24),
+      child: TrilhaCenas(cenas: cenas, aoAbrir: _abrirCena),
     );
   }
 
@@ -406,12 +284,14 @@ class _HomePageState extends State<HomePage> {
     }
 
     final resultados = await Future.wait([
-      ApiService.buscarStreak(token),
+      ApiService.buscarSequencia(token),
       ApiService.buscarXp(token),
     ]);
 
-    final streak = resultados[0] as int;
+    final sequencia = resultados[0] as SequenciaModel?;
     final xpInfo = resultados[1] as XpInfo?;
+    // Servidor antigo (sem a chama nova): usa a contagem antiga.
+    final streak = sequencia?.atual ?? await ApiService.buscarStreak(token);
     // O usuário pode ter saído da tela (ou a sessão expirou) enquanto carregava.
     if (!mounted) return;
 
@@ -452,6 +332,7 @@ class _HomePageState extends State<HomePage> {
     if (mounted) {
       setState(() {
         _streak = streak;
+        if (sequencia != null) _sequencia = sequencia;
         _nivel = xpInfo?.nivel ?? auth.nivel ?? 1;
         _xpDoNivel = xpInfo?.xpDoNivel ?? auth.xpDoNivel ?? 0;
         _xpTotal = xpInfo?.xpTotal ?? auth.xpTotal ?? 0;
@@ -939,6 +820,31 @@ class _HomePageState extends State<HomePage> {
                   ),
                   const SizedBox(height: 15),
 
+                  // ── CHAMA (sequência de dias e meta do dia) ──
+                  if (_sequencia != null) ...[
+                    CardChama(sequencia: _sequencia!, aoMudarMeta: _mudarMeta),
+                    const SizedBox(height: 24),
+                  ],
+
+                  // ── TRILHA DE CENAS ──
+                  _secaoTrilha(),
+
+                  // ── CONVERSA LIVRE (chat com os Ringos) ──
+                  Text(
+                    context.t.conversaLivre,
+                    style: GoogleFonts.poppins(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  Text(
+                    context.t.conversaLivreDescricao,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: context.corTextoSuave,
+                    ),
+                  ),
+
                   if (_ultimoRingoNome != null && _ringos.isNotEmpty)
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1051,14 +957,7 @@ class _HomePageState extends State<HomePage> {
                         ), // Espaço antes de começar os Ringos em Destaque
                       ],
                     ),
-                  Text(
-                    context.t.ringoEmDestaque,
-                    style: GoogleFonts.poppins(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
+                  const SizedBox(height: 10),
                   SizedBox(
                     height: 200,
                     width: double.infinity,
@@ -1211,8 +1110,7 @@ class _HomePageState extends State<HomePage> {
                           ),
                   ),
 
-                  // ── CENAS ──
-                  _secaoCenas(),
+                  const SizedBox(height: 24),
 
                   // ── RESUMO DA SEMANA ──
                   if (_resumo != null) ...[
