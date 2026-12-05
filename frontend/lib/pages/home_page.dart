@@ -1,12 +1,11 @@
-import 'dart:math';
-
 import 'package:flutter/material.dart';
-import 'package:ringolingo/widgets/trilha_cenas.dart';
-import 'package:ringolingo/widgets/card_chama.dart';
-import 'package:ringolingo/models/sequencia_model.dart';
-import 'package:ringolingo/widgets/celebracoes.dart';
-import 'package:ringolingo/widgets/ringo/ringo_animado.dart';
+import 'package:ringolingo/widgets/anel_progresso.dart';
 import 'package:ringolingo/widgets/botao_ringo.dart';
+import 'package:ringolingo/widgets/elo.dart';
+import 'package:ringolingo/widgets/trilha_cenas.dart';
+import 'package:ringolingo/pages/corrente_page.dart';
+import 'package:ringolingo/utils/progresso.dart';
+import 'package:ringolingo/models/sequencia_model.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:ringolingo/models/cena_model.dart';
 import 'package:ringolingo/models/missao_model.dart';
@@ -16,11 +15,9 @@ import 'package:ringolingo/pages/level_up_page.dart';
 import 'package:ringolingo/pages/main_page.dart';
 import 'package:ringolingo/providers/auth_provider.dart';
 import 'package:ringolingo/services/api_service.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ringolingo/theme/cores.dart';
 import 'package:ringolingo/widgets/icones.dart';
 import 'package:ringolingo/services/lembrete_service.dart';
-import 'package:ringolingo/utils/parser_resposta_ringo.dart';
 import 'package:ringolingo/widgets/foto_perfil.dart';
 import 'package:ringolingo/l10n/l10n.dart';
 import 'package:ringolingo/services/idioma_service.dart';
@@ -42,12 +39,8 @@ class _HomePageState extends State<HomePage> {
   int _xpTotal = 0;
   bool _carregando = true;
   bool _erroMissoes = false;
-  bool _erroRingos = false;
-  String? _mensagemFixada;
-  int _ultimoXpVerificado = -1;
   bool _mostrarXp = false;
   int _xpGanhadoRecente = 0;
-  String? _ultimoRingoNome;
 
   List<MissaoModel> _missoes = [];
   List<RingoModel> _ringos = [];
@@ -56,14 +49,8 @@ class _HomePageState extends State<HomePage> {
   List<CenaModel>? _cenas;
   bool _erroCenas = false;
 
-  /// A chama (sequência de dias e meta diária). null enquanto carrega.
+  /// A corrente (sequência de dias e meta diária). null enquanto carrega.
   SequenciaModel? _sequencia;
-
-  /// Resumo dos últimos 7 dias (null enquanto carrega ou se der erro).
-  Map<String, dynamic>? _resumo;
-
-  /// Prévia da última mensagem de cada conversa (nome do Ringo -> texto).
-  Map<String, String> _previas = {};
 
   @override
   void initState() {
@@ -75,15 +62,11 @@ class _HomePageState extends State<HomePage> {
     setState(() {
       _carregando = true;
       _erroMissoes = false;
-      _erroRingos = false;
     });
     await Future.wait([
       _carregarDados(),
       _buscarPersonas(),
       _buscarMissoes(),
-      _buscarUltimoRingo(),
-      _buscarPrevias(),
-      _buscarResumo(),
       _buscarCenas(),
       _sincronizarIdiomas(),
     ]);
@@ -94,21 +77,15 @@ class _HomePageState extends State<HomePage> {
     if (mounted) {
       if (personas != null) {
         personas.sort((a, b) => a.nivelNecessario.compareTo(b.nivelNecessario));
-
         setState(() => _ringos = personas);
-      } else {
-        setState(() => _erroRingos = true);
       }
     }
   }
 
   Future<void> _sincronizarIdiomas() async {
     final mudou = await IdiomaService.sincronizarComServidor();
-    // O idioma praticado mudou: as prévias são de outra conversa.
-    if (mudou && mounted) {
-      setState(() {});
-      _buscarPrevias();
-    }
+    // O idioma praticado mudou: atualiza a bandeira do topo.
+    if (mudou && mounted) setState(() {});
   }
 
   Future<void> _buscarCenas() async {
@@ -169,30 +146,6 @@ class _HomePageState extends State<HomePage> {
     _carregarDados();
     _buscarMissoes();
     _buscarCenas();
-    _buscarResumo();
-  }
-
-  Future<void> _mudarMeta() async {
-    final atual = _sequencia?.meta ?? SequenciaModel.metaNormal;
-    final meta = await escolherMetaDiaria(context, atual);
-    final token = AuthProvider().token;
-    if (meta == null || meta == atual || token == null || !mounted) return;
-    final nova = await ApiService.definirMetaDiaria(token, meta);
-    if (!mounted) return;
-    if (nova == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(context.t.erroMeta),
-          backgroundColor: Colors.redAccent,
-        ),
-      );
-      return;
-    }
-    setState(() {
-      _sequencia = nova;
-      _streak = nova.atual;
-    });
-    AuthProvider().atualizarStreak(nova.atual);
   }
 
   /// A trilha de cenas (ou o esqueleto enquanto carrega, ou o erro).
@@ -218,46 +171,12 @@ class _HomePageState extends State<HomePage> {
     }
     return Padding(
       padding: const EdgeInsets.only(bottom: 24),
-      child: TrilhaCenas(cenas: cenas, aoAbrir: _abrirCena),
+      child: TrilhaCenas(
+        cenas: cenas,
+        aoAbrir: _abrirCena,
+        sequencia: _sequencia,
+      ),
     );
-  }
-
-  Future<void> _buscarResumo() async {
-    final token = AuthProvider().token;
-    if (token == null) return;
-    final resumo = await ApiService.buscarResumo(token);
-    if (mounted && resumo != null) setState(() => _resumo = resumo);
-  }
-
-  Future<void> _buscarPrevias() async {
-    final token = AuthProvider().token;
-    if (token == null) return;
-    final ultimas = await ApiService.buscarUltimasMensagens(token);
-    if (!mounted) return;
-    setState(() {
-      _previas = {
-        for (final entrada in ultimas.entries)
-          entrada.key: _textoDaPrevia(entrada.value),
-      };
-    });
-  }
-
-  String _textoDaPrevia(Map<String, dynamic> ultima) {
-    final conteudo = (ultima['conteudo'] ?? '').toString();
-    final doRingo = ultima['ehIa'] == true;
-    final texto = doRingo
-        ? ParserRespostaRingo.parsear(conteudo)['english'] ?? ''
-        : conteudo;
-    final limpo = texto.replaceAll(RegExp(r'\s+'), ' ').trim();
-    return doRingo ? limpo : context.t.previaVoce(limpo);
-  }
-
-  Future<void> _buscarUltimoRingo() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (!mounted) return;
-    setState(() {
-      _ultimoRingoNome = prefs.getString('ultimo_ringo_acessado');
-    });
   }
 
   Future<void> _buscarMissoes() async {
@@ -345,184 +264,6 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  Widget _cartaoResumo() {
-    final t = context.t;
-    final r = _resumo!;
-    int n(String chave) => r[chave] is int ? r[chave] as int : 0;
-    final numeros = [
-      ('${n('mensagens')}', t.resumoMensagens),
-      ('${n('xp')}', t.resumoXp),
-      ('${n('diasAtivos')}/7', t.resumoDias),
-      ('${n('palavrasConsultadas')}', t.resumoPalavras),
-      ('${n('correcoes')}', t.resumoCorrecoes),
-    ];
-    final erro = r['erroMaisComum'];
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: context.corSuperficie,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: Cores.azul.withValues(alpha: 0.25),
-          width: 1.5,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.insights_rounded, color: Cores.azul, size: 22),
-              const SizedBox(width: 8),
-              Text(
-                t.resumoTitulo,
-                style: GoogleFonts.poppins(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              for (final (valor, rotulo) in numeros)
-                MergeSemantics(
-                  child: Container(
-                    constraints: const BoxConstraints(minWidth: 88),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: context.corBolha,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Column(
-                      children: [
-                        Text(
-                          valor,
-                          style: GoogleFonts.poppins(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Cores.azul,
-                          ),
-                        ),
-                        Text(
-                          rotulo,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: context.corTextoSuave,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          if (erro is String || n('correcoes') > 0) ...[
-            const SizedBox(height: 12),
-            Text(
-              erro is String
-                  ? t.resumoErroComum(
-                      t.tipoDeErro(erro),
-                      '${n('erroMaisComumVezes')}',
-                    )
-                  : t.resumoSemErros,
-              style: TextStyle(fontSize: 13.5, color: context.corTexto),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  String _obterSaudacaoProgresso() {
-    if (_mensagemFixada == null || _ultimoXpVerificado != _xpTotal) {
-      _mensagemFixada = _gerarNovaSaudacao();
-      _ultimoXpVerificado = _xpTotal; // Salva o XP atual para não trocar mais
-    }
-    return _mensagemFixada!;
-  }
-
-  String _gerarNovaSaudacao() {
-    final random = Random();
-    final progresso = _xpNecessario > 0 ? (_xpDoNivel / _xpNecessario) : 0.0;
-
-    if (_streak >= 30) {
-      final lendarias = [
-        context.t.saudDiasInvicto('$_streak'),
-        context.t.saudVoando(context.t.idiomaPraticado),
-        context.t.saudLenda,
-        context.t.saudDiasFoco('$_streak'),
-        context.t.saudOfensivaBrutal,
-      ];
-      return lendarias[random.nextInt(lendarias.length)];
-    }
-
-    if (_streak >= 14) {
-      final fortes = [
-        context.t.saudDiasRitmo('$_streak'),
-        context.t.saudHabito,
-        context.t.saudOrgulho,
-        context.t.saudDiasSeguidos('$_streak'),
-        context.t.saudFirme,
-      ];
-      return fortes[random.nextInt(fortes.length)];
-    }
-
-    if (_streak >= 3) {
-      final iniciais = [
-        context.t.saudBeloRitmo,
-        context.t.saudMotor,
-        context.t.saudBoaOfensiva,
-        context.t.saudMantenha,
-        context.t.saudDiasMandou('$_streak'),
-      ];
-      return iniciais[random.nextInt(iniciais.length)];
-    }
-
-    if (progresso >= 0.8) {
-      final quaseLa = [
-        context.t.saudQuaseNivel('${_nivel + 1}'),
-        context.t.saudNivelChegando,
-        context.t.saudFaltaPouco,
-        context.t.saudBarraCheia,
-        context.t.saudSprint,
-      ];
-      return quaseLa[random.nextInt(quaseLa.length)];
-    }
-
-    if (_xpDoNivel == 0 && _xpTotal == 0) {
-      final novato = [context.t.saudBemVindo, context.t.saudVamosComecar];
-      return novato[random.nextInt(novato.length)];
-    } else if (_xpDoNivel == 0) {
-      final preguica = [
-        context.t.saudBora,
-        context.t.saudSaudade,
-        context.t.saudCincoMinutos,
-        context.t.saudFluencia,
-        context.t.saudPratiqueAgora,
-      ];
-      return preguica[random.nextInt(preguica.length)];
-    }
-
-    final gerais = [
-      context.t.saudBeloProgresso,
-      context.t.saudContinueAssim,
-      context.t.saudRingoOrgulhoso,
-      context.t.saudMandandoBem,
-      context.t.saudVocabulario,
-      context.t.saudYouGotThis,
-    ];
-    return gerais[random.nextInt(gerais.length)];
-  }
-
   RingoModel? _proximoRingoADesbloquear() {
     final bloqueados = _ringos
         .where((r) => r.nivelNecessario > _nivel)
@@ -532,38 +273,30 @@ class _HomePageState extends State<HomePage> {
     return bloqueados.first;
   }
 
-  int _xpParaProximoRingo(RingoModel ringo) {
-    int xpTotal = 0;
-    for (int n = _nivel; n < ringo.nivelNecessario; n++) {
-      xpTotal += _xpNecessarioPorNivel(n);
+  /// "Nv. 3 · Garçom em 120 XP" (ou o XP total, sem Ringo a liberar).
+  String _subtituloNivel(RingoModel? proximo) {
+    if (proximo == null) {
+      return context.t.topoNivel('$_nivel', '$_xpTotal');
     }
-    return (xpTotal - _xpDoNivel).clamp(0, 999999);
+    final faltam = xpAteNivel(
+      nivelAtual: _nivel,
+      xpDoNivel: _xpDoNivel,
+      nivelAlvo: proximo.nivelNecessario,
+    );
+    return context.t.topoNivelFaltam(
+      '$_nivel',
+      context.t.nomeRingo(proximo.nome),
+      '$faltam',
+    );
   }
 
-  int _xpNecessarioPorNivel(int nivel) {
-    const tabela = {
-      1: 200,
-      2: 300,
-      3: 450,
-      4: 550,
-      5: 700,
-      6: 900,
-      7: 1200,
-      8: 1600,
-      9: 2100,
-      10: 2800,
-      11: 3700,
-      12: 5000,
-      13: 6800,
-      14: 9000,
-      15: 12000,
-      16: 16000,
-      17: 21000,
-      18: 28000,
-      19: 37000,
-      20: 50000,
-    };
-    return tabela[nivel] ?? 50000;
+  /// Abre a tela da corrente; na volta, a meta pode ter mudado.
+  Future<void> _abrirCorrente() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => CorrentePage(inicial: _sequencia)),
+    );
+    if (mounted) _carregarDados();
   }
 
   @override
@@ -588,535 +321,27 @@ class _HomePageState extends State<HomePage> {
           SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 30),
+              padding: EdgeInsets.fromLTRB(
+                20,
+                MediaQuery.paddingOf(context).top + 16,
+                20,
+                110,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SizedBox(height: 20),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Flexible(
-                        // Encolhe um pouco em vez de cortar o nome
-                        // ("Bonjour, Tester !" é mais longo que "Olá").
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            context.t.ola(nomeFormatado),
-                            style: GoogleFonts.poppins(
-                              fontSize: 25,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            maxLines: 1,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Row(
-                        children: [
-                          // Idioma praticado: toque para trocar.
-                          Tooltip(
-                            message: context.t.trocarIdioma,
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(20),
-                              onTap: () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => const LanguageSelectionPage(),
-                                ),
-                              ),
-                              child: Container(
-                                padding: const EdgeInsets.fromLTRB(6, 5, 2, 5),
-                                decoration: BoxDecoration(
-                                  color: context.corBolha,
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(
-                                    color: Cores.azul.withValues(alpha: 0.35),
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    BandeiraIdioma(
-                                      codigo: IdiomaService.aprendizado,
-                                      altura: 16,
-                                    ),
-                                    const Icon(
-                                      Icons.expand_more_rounded,
-                                      size: 18,
-                                      color: Cores.azul,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                          Semantics(
-                            label: context.t.semanticaSequencia('$_streak'),
-                            excludeSemantics: true,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 2,
-                              ),
-                              child: Row(
-                                children: [
-                                  const Icon(
-                                    Icons.local_fire_department_rounded,
-                                    size: 22,
-                                    color: Icones.corSequencia,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  _carregando
-                                      ? const SizedBox(
-                                          width: 14,
-                                          height: 14,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            color: Color(0xFFFF6B00),
-                                          ),
-                                        )
-                                      : Text(
-                                          '$_streak',
-                                          style: GoogleFonts.poppins(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 20,
-                                          ),
-                                        ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Semantics(
-                            button: true,
-                            label: context.t.semanticaFotoPerfil,
-                            excludeSemantics: true,
-                            child: InkWell(
-                              onTap: () {
-                                MainPage.irPara(MainPage.perfil);
-                              },
-                              child: FotoPerfil(
-                                url: AuthProvider().fotoUrl,
-                                raio: 22,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                  _Topo(
+                    nome: nomeFormatado,
+                    streak: _streak,
+                    carregando: _carregando,
+                    progressoNivel: progresso,
+                    subtitulo: _subtituloNivel(proximoRingo),
+                    aoAbrirCorrente: _abrirCorrente,
                   ),
-                  const SizedBox(height: 20),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: context.corBolha,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  context.t.seuProgresso,
-                                  style: TextStyle(
-                                    color: Colors.grey,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  _carregando
-                                      ? context.t.carregando
-                                      : _obterSaudacaoProgresso(),
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            Text(
-                              context.t.nivelCurto('$_nivel'),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 32,
-                                color: Cores.azul,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        // A barra enche e o número "conta" quando o XP muda.
-                        TweenAnimationBuilder<double>(
-                          tween: Tween(end: progresso.clamp(0.0, 1.0)),
-                          duration: const Duration(milliseconds: 900),
-                          curve: Curves.easeOutCubic,
-                          builder: (context, valor, _) => ClipRRect(
-                            borderRadius: BorderRadius.circular(10),
-                            child: LinearProgressIndicator(
-                              value: valor,
-                              minHeight: 8,
-                              backgroundColor: const Color(0xFFD0E4FF),
-                              valueColor: const AlwaysStoppedAnimation<Color>(
-                                Cores.azul,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        NumeroContando(
-                          valor: _xpDoNivel,
-                          formato: (n) => '$n / $_xpNecessario XP',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: Colors.grey[600],
-                          ),
-                        ),
-                        if (!_carregando && proximoRingo != null) ...[
-                          const SizedBox(height: 10),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: context.corSuperficie,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.lock_open_rounded,
-                                  size: 15,
-                                  color: Cores.azul,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  context.t.faltamXpPara(
-                                    '${_xpParaProximoRingo(proximoRingo)}',
-                                    context.t.nomeRingo(proximoRingo.nome),
-                                  ),
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 12,
-                                    color: Cores.azul,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 15),
+                  const SizedBox(height: 22),
 
-                  // ── CHAMA (sequência de dias e meta do dia) ──
-                  if (_sequencia != null) ...[
-                    CardChama(sequencia: _sequencia!, aoMudarMeta: _mudarMeta),
-                    const SizedBox(height: 24),
-                  ],
-
-                  // ── TRILHA DE CENAS ──
+                  // ── TRILHA DE CENAS (a cena do dia fica no anel da meta) ──
                   _secaoTrilha(),
-
-                  // ── CONVERSA LIVRE (chat com os Ringos) ──
-                  Text(
-                    context.t.conversaLivre,
-                    style: GoogleFonts.poppins(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  Text(
-                    context.t.conversaLivreDescricao,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: context.corTextoSuave,
-                    ),
-                  ),
-
-                  if (_ultimoRingoNome != null && _ringos.isNotEmpty)
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: 12),
-                        Builder(
-                          builder: (context) {
-                            final ringoRetomada = _ringos.firstWhere(
-                              (r) => r.nome == _ultimoRingoNome,
-                              orElse: () => _ringos.first,
-                            );
-
-                            return ToqueComEscala(
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        ChatPage(ringo: ringoRetomada),
-                                  ),
-                                ).then((_) {
-                                  _carregarDados();
-                                  _buscarMissoes();
-                                  _buscarUltimoRingo();
-                                  _buscarPrevias();
-                                  _buscarResumo();
-                                });
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.all(16),
-                                decoration: BoxDecoration(
-                                  color: context.corBolha,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: const Border(
-                                    bottom: BorderSide(
-                                      color: Cores.azul,
-                                      width: 6,
-                                    ),
-                                    left: BorderSide(
-                                      color: Cores.azul,
-                                      width: 2,
-                                    ),
-                                    right: BorderSide(
-                                      color: Cores.azul,
-                                      width: 2,
-                                    ),
-                                    top: BorderSide(
-                                      color: Cores.azul,
-                                      width: 2,
-                                    ),
-                                  ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    RingoAnimado(
-                                      persona: ringoRetomada.nome,
-                                      tamanho: 54,
-                                    ),
-                                    const SizedBox(width: 16),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            context.t.continuarConversaCom,
-                                            style: TextStyle(
-                                              fontSize: 13,
-                                              color: context.corTextoSuave,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                          Text(
-                                            context.t.nomeRingo(
-                                              ringoRetomada.nome,
-                                            ),
-                                            style: TextStyle(
-                                              fontSize: 18,
-                                              fontWeight: FontWeight.bold,
-                                              color: context.corTexto,
-                                            ),
-                                          ),
-                                          if (_previas[ringoRetomada.nome] !=
-                                              null)
-                                            Text(
-                                              _previas[ringoRetomada.nome]!,
-                                              maxLines: 2,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                fontSize: 13,
-                                                color: context.corTextoSuave,
-                                              ),
-                                            ),
-                                        ],
-                                      ),
-                                    ),
-                                    const Icon(
-                                      Icons.arrow_forward_ios_rounded,
-                                      color: Cores.azul,
-                                      size: 20,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                        const SizedBox(
-                          height: 24,
-                        ), // Espaço antes de começar os Ringos em Destaque
-                      ],
-                    ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    height: 200,
-                    width: double.infinity,
-                    child: _erroRingos
-                        ? Center(
-                            child: TextButton.icon(
-                              onPressed: () {
-                                setState(() => _erroRingos = false);
-                                _buscarPersonas();
-                              },
-                              icon: const Icon(
-                                Icons.refresh_rounded,
-                                color: Cores.azul,
-                              ),
-                              label: Text(
-                                context.t.tentarNovamente,
-                                style: GoogleFonts.poppins(
-                                  color: Cores.azul,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          )
-                        : SizedBox(
-                            height:
-                                210, // altura fixa: a lista horizontal não pode crescer
-                            child: ListView.builder(
-                              padding: const EdgeInsets.only(bottom: 20),
-                              scrollDirection: Axis.horizontal,
-                              itemCount: _ringos.isEmpty ? 3 : _ringos.length,
-                              physics: const BouncingScrollPhysics(),
-                              itemBuilder: (context, index) {
-                                if (_ringos.isEmpty) {
-                                  return _skeletonRingo();
-                                }
-                                final ringo = _ringos[index];
-                                final desbloqueado =
-                                    _nivel >= ringo.nivelNecessario;
-
-                                return Semantics(
-                                  button: true,
-                                  label: context.t.semanticaConversarCom(
-                                    context.t.nomeRingo(ringo.nome),
-                                  ),
-                                  child: ToqueComEscala(
-                                    onTap: desbloqueado
-                                        ? () {
-                                            Navigator.push(
-                                              context,
-                                              MaterialPageRoute(
-                                                builder: (_) =>
-                                                    ChatPage(ringo: ringo),
-                                              ),
-                                            ).then((_) {
-                                              _carregarDados();
-                                              _buscarMissoes();
-                                              _buscarUltimoRingo();
-                                              _buscarPrevias();
-                                              _buscarResumo();
-                                            });
-                                          }
-                                        : () {
-                                            _mostrarDialogBloqueado(ringo);
-                                          },
-                                    child: Container(
-                                      margin: const EdgeInsets.only(right: 10),
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(12),
-                                        border: Border(
-                                          bottom: BorderSide(
-                                            color: desbloqueado
-                                                ? Cores.azul
-                                                : Colors.grey.shade400,
-                                            width: 6,
-                                          ),
-                                          left: BorderSide(
-                                            color: desbloqueado
-                                                ? Cores.azul
-                                                : Colors.grey.shade400,
-                                            width: 2,
-                                          ),
-                                          right: BorderSide(
-                                            color: desbloqueado
-                                                ? Cores.azul
-                                                : Colors.grey.shade400,
-                                            width: 2,
-                                          ),
-                                          top: BorderSide(
-                                            color: desbloqueado
-                                                ? Cores.azul
-                                                : Colors.grey.shade400,
-                                            width: 2,
-                                          ),
-                                        ),
-                                      ),
-                                      padding: const EdgeInsets.only(top: 20),
-                                      width: 150,
-                                      child: Column(
-                                        children: [
-                                          Opacity(
-                                            opacity: desbloqueado ? 1.0 : 0.4,
-                                            // Desbloqueado: vivo (respira,
-                                            // pisca, olha). Bloqueado: parado.
-                                            child: RingoAnimado(
-                                              persona: ringo.nome,
-                                              tamanho: 100,
-                                              animar: desbloqueado,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 5),
-                                          Text(
-                                            context.t.nomeRingo(ringo.nome),
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                            textAlign: TextAlign.center,
-                                          ),
-                                          Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 10,
-                                            ),
-                                            child: Text(
-                                              !desbloqueado
-                                                  ? context.t.nivelCurto(
-                                                      '${ringo.nivelNecessario}',
-                                                    )
-                                                  : _previas[ringo.nome] ??
-                                                        context.t.disponivel,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              textAlign: TextAlign.center,
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                color: !desbloqueado
-                                                    ? Colors.grey
-                                                    : _previas[ringo.nome] !=
-                                                          null
-                                                    ? context.corTextoSuave
-                                                    : Cores.azul,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  // ── RESUMO DA SEMANA ──
-                  if (_resumo != null) ...[
-                    _cartaoResumo(),
-                    const SizedBox(height: 24),
-                  ],
 
                   // ── MISSÕES ──
                   Text(
@@ -1230,27 +455,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _skeletonRingo() {
-    return Container(
-      margin: const EdgeInsets.only(right: 10),
-      width: 150,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade200, width: 2),
-      ),
-      padding: const EdgeInsets.only(top: 20),
-      child: Column(
-        children: [
-          _shimmerBox(width: 100, height: 100, radius: 8),
-          const SizedBox(height: 8),
-          _shimmerBox(width: 80, height: 12, radius: 6),
-          const SizedBox(height: 6),
-          _shimmerBox(width: 60, height: 10, radius: 6),
-        ],
-      ),
-    );
-  }
-
   Widget _shimmerBox({
     required double width,
     required double height,
@@ -1299,7 +503,11 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _mostrarDialogBloqueado(RingoModel ringo) {
-    final xpFaltando = _xpParaProximoRingo(ringo);
+    final xpFaltando = xpAteNivel(
+      nivelAtual: _nivel,
+      xpDoNivel: _xpDoNivel,
+      nivelAlvo: ringo.nivelNecessario,
+    );
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
@@ -1333,12 +541,7 @@ class _HomePageState extends State<HomePage> {
             ? context.corFundoSucesso
             : context.corSuperficie,
         borderRadius: BorderRadius.circular(12),
-        border: Border(
-          bottom: BorderSide(color: borderColor, width: 6),
-          left: BorderSide(color: borderColor, width: 2),
-          right: BorderSide(color: borderColor, width: 2),
-          top: BorderSide(color: borderColor, width: 2),
-        ),
+        border: Border.all(color: borderColor, width: 2),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1504,4 +707,165 @@ class _ShimmerBoxState extends State<_ShimmerBox>
       },
     );
   }
+}
+
+/// Topo da home, enxuto: saudação com o nível embaixo, o idioma praticado,
+/// o elo da corrente (abre a tela da corrente) e a foto com o anel do nível.
+class _Topo extends StatelessWidget {
+  final String nome;
+  final int streak;
+  final bool carregando;
+  final double progressoNivel;
+  final String subtitulo;
+  final VoidCallback aoAbrirCorrente;
+
+  const _Topo({
+    required this.nome,
+    required this.streak,
+    required this.carregando,
+    required this.progressoNivel,
+    required this.subtitulo,
+    required this.aoAbrirCorrente,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final material = MaterialElo.para(streak);
+    final linha = Row(
+      children: [
+        // Encolhe um pouco em vez de cortar o nome
+        // ("Bonjour, Tester !" é mais longo que "Olá").
+        Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              t.ola(nome),
+              maxLines: 1,
+              style: GoogleFonts.poppins(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        // Idioma praticado: toque para trocar.
+        Tooltip(
+          message: t.trocarIdioma,
+          child: ToqueComEscala(
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const LanguageSelectionPage()),
+            ),
+            child: _Chip(
+              borda: Cores.azul.withValues(alpha: 0.35),
+              child: BandeiraIdioma(
+                codigo: IdiomaService.aprendizado,
+                altura: 16,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        // A corrente: o elo e os dias. Toque para ver a corrente.
+        Semantics(
+          button: true,
+          label: t.semanticaAbrirCorrente('$streak'),
+          excludeSemantics: true,
+          child: ToqueComEscala(
+            onTap: aoAbrirCorrente,
+            child: _Chip(
+              borda: streak > 0
+                  ? material.cor.withValues(alpha: 0.55)
+                  : Colors.grey.withValues(alpha: 0.35),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Elo(material: material, tamanho: 22),
+                  const SizedBox(width: 3),
+                  carregando
+                      ? const SizedBox(
+                          width: 12,
+                          height: 12,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(
+                          '$streak',
+                          style: GoogleFonts.poppins(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                            height: 1.1,
+                            color: streak > 0
+                                ? material.cor
+                                : context.corTextoSuave,
+                          ),
+                        ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        // Foto com o anel do nível: enche conforme o XP do nível.
+        Semantics(
+          button: true,
+          label: t.semanticaFotoPerfil,
+          excludeSemantics: true,
+          child: ToqueComEscala(
+            onTap: () => MainPage.irPara(MainPage.perfil),
+            child: AnelProgresso(
+              valor: progressoNivel,
+              cor: Cores.azul,
+              fundo: Cores.azul.withValues(alpha: 0.15),
+              espessura: 3.5,
+              folga: 2,
+              child: FotoPerfil(url: AuthProvider().fotoUrl, raio: 19),
+            ),
+          ),
+        ),
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        linha,
+        AnimatedOpacity(
+          opacity: carregando ? 0 : 1,
+          duration: const Duration(milliseconds: 250),
+          child: Text(
+            subtitulo,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: context.corTextoSuave,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Pílula do topo (idioma e corrente), com contorno de anel.
+class _Chip extends StatelessWidget {
+  final Widget child;
+  final Color borda;
+  const _Chip({required this.child, required this.borda});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 36,
+    padding: const EdgeInsets.symmetric(horizontal: 9),
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: context.corSuperficie,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: borda, width: 2),
+    ),
+    child: child,
+  );
 }

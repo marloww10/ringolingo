@@ -25,7 +25,7 @@ class Recompensas {
   final bool primeiraDoDia;
   final int sequencia;
 
-  /// Esta mensagem bateu a meta do dia: a chama cresceu.
+  /// Esta mensagem bateu a meta do dia: a corrente ganhou um elo.
   final bool metaConcluidaAgora;
   final int pontosHoje;
   final int meta;

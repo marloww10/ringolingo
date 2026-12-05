@@ -1,11 +1,13 @@
-// Testes da trilha de cenas e do card da chama (sequência de dias).
+// Testes da trilha de cenas e do card da corrente (sequência de dias).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ringolingo/l10n/l10n.dart';
 import 'package:ringolingo/models/cena_model.dart';
 import 'package:ringolingo/models/sequencia_model.dart';
+import 'package:ringolingo/pages/corrente_page.dart';
 import 'package:ringolingo/services/idioma_service.dart';
-import 'package:ringolingo/widgets/card_chama.dart';
+import 'package:ringolingo/widgets/anel_progresso.dart';
+import 'package:ringolingo/widgets/card_corrente.dart';
 import 'package:ringolingo/widgets/trilha_cenas.dart';
 
 CenaModel _cena(
@@ -178,10 +180,10 @@ void main() {
     expect(find.byType(SnackBar), findsOneWidget);
   });
 
-  testWidgets('card da chama: dias, meta do dia e risco', (tester) async {
+  testWidgets('card da corrente: dias, meta do dia e risco', (tester) async {
     var tocou = 0;
     await tester.pumpWidget(
-      _tela(CardChama(sequencia: _sequencia(), aoMudarMeta: () => tocou++)),
+      _tela(CardCorrente(sequencia: _sequencia(), aoMudarMeta: () => tocou++)),
     );
     await tester.pump(const Duration(seconds: 1));
 
@@ -196,18 +198,18 @@ void main() {
     expect(tocou, 1);
   });
 
-  testWidgets('chama apagada convida a acender', (tester) async {
+  testWidgets('corrente vazia convida a começar', (tester) async {
     await tester.pumpWidget(
       _tela(
-        CardChama(
+        CardCorrente(
           sequencia: _sequencia(atual: 0, pontos: 0, risco: false),
           aoMudarMeta: () {},
         ),
       ),
     );
-    expect(find.text('Acenda sua chama hoje'), findsOneWidget);
+    expect(find.text('Comece sua corrente hoje'), findsOneWidget);
     expect(
-      find.text('Bata a meta de hoje para acender a chama'),
+      find.text('Bata a meta de hoje para ganhar o primeiro elo'),
       findsOneWidget,
     );
   });
@@ -235,5 +237,72 @@ void main() {
     await tester.tap(find.text('Puxada'));
     await tester.pumpAndSettle();
     expect(escolhida, 10);
+  });
+
+  testWidgets('cena do dia: o anel da meta mostra quanto falta', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _tela(
+        TrilhaCenas(
+          cenas: [_cena('pedir_cafe', 'Garçom')],
+          aoAbrir: (_) {},
+          sequencia: _sequencia(pontos: 2),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Faltam 3 pontos para o elo de hoje'), findsOneWidget);
+    final anel = tester.widget<AnelProgresso>(find.byType(AnelProgresso));
+    expect(anel.valor, closeTo(0.4, 0.001));
+  });
+
+  testWidgets('cena do dia: meta batida garante o elo e enche o anel', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _tela(
+        TrilhaCenas(
+          cenas: [_cena('pedir_cafe', 'Garçom')],
+          aoAbrir: (_) {},
+          sequencia: _sequencia(pontos: 6, feita: true, risco: false),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Elo de hoje garantido!'), findsOneWidget);
+    final anel = tester.widget<AnelProgresso>(find.byType(AnelProgresso));
+    expect(anel.valor, 1);
+  });
+
+  testWidgets('sem a corrente, a cena do dia não tem anel', (tester) async {
+    await tester.pumpWidget(
+      _tela(
+        TrilhaCenas(cenas: [_cena('pedir_cafe', 'Garçom')], aoAbrir: (_) {}),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(AnelProgresso), findsNothing);
+  });
+
+  testWidgets('tela da corrente: marcos conquistados pelo recorde', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('pt'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: CorrentePage(inicial: _sequencia(atual: 3)),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Sua corrente'), findsOneWidget);
+    expect(find.text('Marcos da corrente'), findsOneWidget);
+    // Recorde 9: bronze (7) conquistado; prata (30) ainda falta.
+    expect(find.text('7 dias'), findsOneWidget);
+    expect(find.text('faltam 27'), findsOneWidget);
+    expect(find.text('faltam 97'), findsOneWidget);
+    expect(find.text('faltam 362'), findsOneWidget);
   });
 }

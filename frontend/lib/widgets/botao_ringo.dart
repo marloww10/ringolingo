@@ -5,8 +5,6 @@ import 'package:ringolingo/services/som_service.dart';
 import 'package:ringolingo/services/vibracao.dart';
 import 'package:ringolingo/theme/cores.dart';
 
-/// Tempo do "afundar" e do "voltar" dos botões e cards.
-const _duracaoToque = Duration(milliseconds: 90);
 
 /// Num toque muito rápido o dedo sai antes da animação aparecer; o botão
 /// fica apertado pelo menos este tempo para o toque sempre "se sentir".
@@ -16,12 +14,13 @@ const _apertoMinimo = Duration(milliseconds: 80);
 bool _semAnimacao(BuildContext context) =>
     MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
-/// Botão principal do RingoLingo: uma "tecla" com borda de baixo mais grossa
-/// que afunda quando é tocada e volta, com vibração leve.
+/// Botão principal do RingoLingo: uma "bolha" em forma de pílula que, ao ser
+/// tocada, achata e alarga como o Ringo quando cai de um pulo, e volta com
+/// mola. Vibração leve e o som de toque.
 ///
 /// - [onTap] nulo deixa o botão desativado (mais apagado e sem toque).
 /// - [carregando] mostra um indicador no lugar do conteúdo e bloqueia o toque.
-/// - [cor] é o preenchimento; [corBorda], a borda e a "base" da tecla.
+/// - [cor] é o preenchimento; [corBorda], a sombra (ou o contorno, no vazado).
 class BotaoRingo extends StatefulWidget {
   final VoidCallback? onTap;
   final Widget child;
@@ -61,8 +60,9 @@ class BotaoRingo extends StatefulWidget {
        corBorda = Cores.azul,
        corIndicador = Cores.azul;
 
-  /// Quanto a tecla desce ao ser tocada (a base vai de 6 para 2 pixels).
-  static const afundar = 4.0;
+  /// Quanto a bolha achata e alarga ao ser tocada (10% e 4,5%).
+  static const achatar = 0.10;
+  static const alargar = 0.045;
 
   @override
   State<BotaoRingo> createState() => _BotaoRingoState();
@@ -100,9 +100,10 @@ class _BotaoRingoState extends State<BotaoRingo> {
 
   @override
   Widget build(BuildContext context) {
-    final duracao = _semAnimacao(context) ? Duration.zero : _duracaoToque;
-    final baixo = _apertado ? 6 - BotaoRingo.afundar : 6.0;
-    final raio = BorderRadius.circular(12);
+    final semAnimacao = _semAnimacao(context);
+    final raio = BorderRadius.circular(widget.altura / 2);
+    // Vazado: fundo quase transparente, só o contorno de anel.
+    final vazado = widget.cor.a < 0.2;
 
     return SizedBox(
       width: widget.largura,
@@ -110,14 +111,46 @@ class _BotaoRingoState extends State<BotaoRingo> {
       child: AnimatedOpacity(
         duration: const Duration(milliseconds: 150),
         opacity: widget.onTap == null ? 0.5 : 1,
-        child: AnimatedPadding(
-          duration: duracao,
-          // Sem curvas que passam do ponto: padding e borda não podem ficar
-          // negativos.
-          curve: Curves.easeOut,
-          // A face da tecla desce o mesmo tanto que a base encolhe, então o
-          // botão não muda de tamanho nem empurra o resto da tela.
-          padding: EdgeInsets.only(top: _apertado ? BotaoRingo.afundar : 0),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: _apertado ? 1 : 0),
+          duration: semAnimacao
+              ? Duration.zero
+              : Duration(milliseconds: _apertado ? 90 : 450),
+          // Aperta rápido e volta com mola, como o Ringo quando cai do pulo.
+          curve: _apertado ? Curves.easeOut : Curves.elasticOut,
+          builder: (context, t, filho) {
+            final firme = t.clamp(0.0, 1.0);
+            return Transform(
+              key: const ValueKey('bolha'),
+              alignment: Alignment.bottomCenter,
+              transform: Matrix4.diagonal3Values(
+                1 + BotaoRingo.alargar * t,
+                1 - BotaoRingo.achatar * t,
+                1,
+              ),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: widget.cor,
+                  borderRadius: raio,
+                  border: vazado
+                      ? Border.all(color: widget.corBorda, width: 2)
+                      : null,
+                  boxShadow: vazado
+                      ? null
+                      : [
+                          BoxShadow(
+                            color: widget.corBorda.withValues(
+                              alpha: 0.35 * (1 - firme),
+                            ),
+                            blurRadius: 14 * (1 - 0.5 * firme),
+                            offset: Offset(0, 6 * (1 - firme)),
+                          ),
+                        ],
+                ),
+                child: filho,
+              ),
+            );
+          },
           child: Material(
             type: MaterialType.transparency,
             child: InkWell(
@@ -126,18 +159,7 @@ class _BotaoRingoState extends State<BotaoRingo> {
               onHighlightChanged: _mudarApertado,
               splashFactory: NoSplash.splashFactory,
               highlightColor: Colors.transparent,
-              child: AnimatedContainer(
-                duration: duracao,
-                decoration: BoxDecoration(
-                  color: widget.cor,
-                  borderRadius: raio,
-                  border: Border(
-                    bottom: BorderSide(width: baixo, color: widget.corBorda),
-                    left: BorderSide(width: 2, color: widget.corBorda),
-                    right: BorderSide(width: 2, color: widget.corBorda),
-                    top: BorderSide(width: 2, color: widget.corBorda),
-                  ),
-                ),
+              child: Container(
                 padding: widget.padding,
                 alignment: Alignment.center,
                 child: widget.carregando

@@ -1,4 +1,4 @@
-/// Um dia da última semana no card da chama.
+/// Um dia da última semana no card da corrente.
 class DiaDaSemana {
   final DateTime dia;
   final bool feito;
@@ -7,9 +7,9 @@ class DiaDaSemana {
   const DiaDaSemana(this.dia, this.feito, this.hoje);
 }
 
-/// A chama (sequência de dias), vinda de GET /Usuario/Sequencia.
+/// A corrente (sequência de dias), vinda de GET /Usuario/Sequencia.
 ///
-/// A chama só cresce no dia em que a meta diária é batida:
+/// A corrente só ganha um elo no dia em que a meta diária é batida:
 /// cada mensagem vale 1 ponto e cada cena concluída vale 5.
 class SequenciaModel {
   final int atual;
