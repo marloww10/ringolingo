@@ -1,8 +1,9 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:ringolingo/widgets/elo.dart';
 import 'package:ringolingo/widgets/trilha_cenas.dart';
-import 'package:ringolingo/widgets/card_chama.dart';
+import 'package:ringolingo/widgets/card_corrente.dart';
 import 'package:ringolingo/models/sequencia_model.dart';
 import 'package:ringolingo/widgets/celebracoes.dart';
 import 'package:ringolingo/widgets/ringo/ringo_animado.dart';
@@ -56,7 +57,7 @@ class _HomePageState extends State<HomePage> {
   List<CenaModel>? _cenas;
   bool _erroCenas = false;
 
-  /// A chama (sequência de dias e meta diária). null enquanto carrega.
+  /// A corrente (sequência de dias e meta diária). null enquanto carrega.
   SequenciaModel? _sequencia;
 
   /// Resumo dos últimos 7 dias (null enquanto carrega ou se der erro).
@@ -662,11 +663,7 @@ class _HomePageState extends State<HomePage> {
                               ),
                               child: Row(
                                 children: [
-                                  const Icon(
-                                    Icons.local_fire_department_rounded,
-                                    size: 22,
-                                    color: Icones.corSequencia,
-                                  ),
+                                  Elo.dias(_streak, tamanho: 24),
                                   const SizedBox(width: 4),
                                   _carregando
                                       ? const SizedBox(
@@ -822,7 +819,7 @@ class _HomePageState extends State<HomePage> {
 
                   // ── CHAMA (sequência de dias e meta do dia) ──
                   if (_sequencia != null) ...[
-                    CardChama(sequencia: _sequencia!, aoMudarMeta: _mudarMeta),
+                    CardCorrente(sequencia: _sequencia!, aoMudarMeta: _mudarMeta),
                     const SizedBox(height: 24),
                   ],
 
@@ -878,23 +875,9 @@ class _HomePageState extends State<HomePage> {
                                 decoration: BoxDecoration(
                                   color: context.corBolha,
                                   borderRadius: BorderRadius.circular(12),
-                                  border: const Border(
-                                    bottom: BorderSide(
-                                      color: Cores.azul,
-                                      width: 6,
-                                    ),
-                                    left: BorderSide(
-                                      color: Cores.azul,
-                                      width: 2,
-                                    ),
-                                    right: BorderSide(
-                                      color: Cores.azul,
-                                      width: 2,
-                                    ),
-                                    top: BorderSide(
-                                      color: Cores.azul,
-                                      width: 2,
-                                    ),
+                                  border: Border.all(
+                                    color: Cores.azul,
+                                    width: 2,
                                   ),
                                 ),
                                 child: Row(
@@ -1026,31 +1009,11 @@ class _HomePageState extends State<HomePage> {
                                       margin: const EdgeInsets.only(right: 10),
                                       decoration: BoxDecoration(
                                         borderRadius: BorderRadius.circular(12),
-                                        border: Border(
-                                          bottom: BorderSide(
-                                            color: desbloqueado
-                                                ? Cores.azul
-                                                : Colors.grey.shade400,
-                                            width: 6,
-                                          ),
-                                          left: BorderSide(
-                                            color: desbloqueado
-                                                ? Cores.azul
-                                                : Colors.grey.shade400,
-                                            width: 2,
-                                          ),
-                                          right: BorderSide(
-                                            color: desbloqueado
-                                                ? Cores.azul
-                                                : Colors.grey.shade400,
-                                            width: 2,
-                                          ),
-                                          top: BorderSide(
-                                            color: desbloqueado
-                                                ? Cores.azul
-                                                : Colors.grey.shade400,
-                                            width: 2,
-                                          ),
+                                        border: Border.all(
+                                          color: desbloqueado
+                                              ? Cores.azul
+                                              : Colors.grey.shade400,
+                                          width: 2,
                                         ),
                                       ),
                                       padding: const EdgeInsets.only(top: 20),
@@ -1333,12 +1296,7 @@ class _HomePageState extends State<HomePage> {
             ? context.corFundoSucesso
             : context.corSuperficie,
         borderRadius: BorderRadius.circular(12),
-        border: Border(
-          bottom: BorderSide(color: borderColor, width: 6),
-          left: BorderSide(color: borderColor, width: 2),
-          right: BorderSide(color: borderColor, width: 2),
-          top: BorderSide(color: borderColor, width: 2),
-        ),
+        border: Border.all(color: borderColor, width: 2),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

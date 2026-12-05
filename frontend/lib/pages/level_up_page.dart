@@ -77,11 +77,10 @@ class _LevelUpPageState extends State<LevelUpPage> {
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: Cores.azul,
-                          border: const Border(
-                            bottom: BorderSide(
-                              color: Cores.azulEscuro,
-                              width: 8,
-                            ),
+                          // Anel em volta, como o corpo do Ringo.
+                          border: Border.all(
+                            color: const Color(0xFF5898FF),
+                            width: 8,
                           ),
                           boxShadow: [
                             BoxShadow(

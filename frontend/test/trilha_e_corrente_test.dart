@@ -1,11 +1,11 @@
-// Testes da trilha de cenas e do card da chama (sequência de dias).
+// Testes da trilha de cenas e do card da corrente (sequência de dias).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ringolingo/l10n/l10n.dart';
 import 'package:ringolingo/models/cena_model.dart';
 import 'package:ringolingo/models/sequencia_model.dart';
 import 'package:ringolingo/services/idioma_service.dart';
-import 'package:ringolingo/widgets/card_chama.dart';
+import 'package:ringolingo/widgets/card_corrente.dart';
 import 'package:ringolingo/widgets/trilha_cenas.dart';
 
 CenaModel _cena(
@@ -178,10 +178,10 @@ void main() {
     expect(find.byType(SnackBar), findsOneWidget);
   });
 
-  testWidgets('card da chama: dias, meta do dia e risco', (tester) async {
+  testWidgets('card da corrente: dias, meta do dia e risco', (tester) async {
     var tocou = 0;
     await tester.pumpWidget(
-      _tela(CardChama(sequencia: _sequencia(), aoMudarMeta: () => tocou++)),
+      _tela(CardCorrente(sequencia: _sequencia(), aoMudarMeta: () => tocou++)),
     );
     await tester.pump(const Duration(seconds: 1));
 
@@ -196,18 +196,18 @@ void main() {
     expect(tocou, 1);
   });
 
-  testWidgets('chama apagada convida a acender', (tester) async {
+  testWidgets('corrente vazia convida a começar', (tester) async {
     await tester.pumpWidget(
       _tela(
-        CardChama(
+        CardCorrente(
           sequencia: _sequencia(atual: 0, pontos: 0, risco: false),
           aoMudarMeta: () {},
         ),
       ),
     );
-    expect(find.text('Acenda sua chama hoje'), findsOneWidget);
+    expect(find.text('Comece sua corrente hoje'), findsOneWidget);
     expect(
-      find.text('Bata a meta de hoje para acender a chama'),
+      find.text('Bata a meta de hoje para ganhar o primeiro elo'),
       findsOneWidget,
     );
   });
