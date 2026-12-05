@@ -11,6 +11,7 @@ import 'package:ringolingo/services/som_service.dart';
 import 'package:ringolingo/services/vibracao.dart';
 import 'package:ringolingo/theme/cores.dart';
 import 'package:ringolingo/widgets/botao_ringo.dart';
+import 'package:ringolingo/widgets/elo.dart';
 import 'package:ringolingo/widgets/icones.dart';
 
 /// Sequências que ganham uma comemoração maior.
@@ -21,7 +22,7 @@ bool _semAnimacao(BuildContext context) =>
 
 /// Comemora o que uma mensagem trouxe, uma coisa de cada vez:
 /// missões (aviso no topo) → conquistas (tela cheia) → nível (tela de
-/// nível) → chama do dia, quando a meta é batida (aviso, ou tela cheia nos
+/// nível) → elo do dia, quando a meta é batida (aviso, ou tela cheia nos
 /// marcos).
 Future<void> celebrar(BuildContext context, Recompensas r) async {
   for (final missao in r.missoes) {
@@ -45,15 +46,15 @@ Future<void> celebrar(BuildContext context, Recompensas r) async {
       context,
     ).push(MaterialPageRoute(builder: (_) => LevelUpPage(novoNivel: r.nivel)));
   }
-  // A chama cresce quando a meta do dia é batida (não na primeira mensagem).
+  // A corrente ganha um elo quando a meta do dia é batida (não na primeira mensagem).
   if (r.metaConcluidaAgora && r.sequencia > 0 && context.mounted) {
     if (marcosDeSequencia.contains(r.sequencia)) {
       await mostrarMarcoDeSequencia(context, r.sequencia);
     } else {
       await mostrarAvisoNoTopo(
         context,
-        icone: Icons.local_fire_department_rounded,
-        corIcone: const Color(0xFFFF7A00),
+        icone: Icons.link_rounded,
+        corIcone: MaterialElo.para(r.sequencia).cor,
         titulo: r.sequencia == 1
             ? context.t.sequenciaComecou
             : context.t.sequenciaDias('${r.sequencia}'),
@@ -196,12 +197,7 @@ class _AvisoNoTopoState extends State<_AvisoNoTopo>
                   ),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(16),
-                    border: Border(
-                      bottom: BorderSide(color: widget.corIcone, width: 4),
-                      left: BorderSide(color: widget.corIcone, width: 1.5),
-                      right: BorderSide(color: widget.corIcone, width: 1.5),
-                      top: BorderSide(color: widget.corIcone, width: 1.5),
-                    ),
+                    border: Border.all(color: widget.corIcone, width: 2),
                   ),
                   child: Row(
                     children: [
@@ -250,7 +246,7 @@ class _AvisoNoTopoState extends State<_AvisoNoTopo>
 }
 
 /// Ícone num círculo que entra "pulando". Com [numero], mostra o número
-/// em cima (a chama da sequência).
+/// em cima: o elo da corrente.
 class _IconePulando extends StatelessWidget {
   final IconData icone;
   final Color cor;
@@ -277,23 +273,7 @@ class _IconePulando extends StatelessWidget {
           ),
           child: numero == null
               ? Icon(icone, color: cor, size: 26)
-              : Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Icon(icone, color: cor, size: 34),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        '$numero',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+              : Center(child: Elo.dias(numero!, tamanho: 32)),
         ),
       ),
     );
@@ -341,14 +321,15 @@ Future<void> mostrarConquista(BuildContext context, RecompensaItem conquista) {
   );
 }
 
-/// Marco de sequência (7, 30, 100 dias...): a chama grande com o número.
+/// Marco da corrente (7, 30, 100 dias...): o elo grande, no material novo.
 Future<void> mostrarMarcoDeSequencia(BuildContext context, int dias) {
   SomService.tocar(Som.conquista);
   Vibracao.forte();
   return _telaDeFesta(
     context,
-    cor: const Color(0xFFFF7A00),
-    icone: Icons.local_fire_department_rounded,
+    cor: MaterialElo.para(dias).cor,
+    icone: Icons.link_rounded,
+    dias: dias,
     titulo: context.t.sequenciaDias('$dias'),
     nome: context.t.sequenciaMarco,
     texto: context.t.sequenciaVolteAmanha,
@@ -363,6 +344,7 @@ Future<void> _telaDeFesta(
   required String nome,
   required String texto,
   int xp = 0,
+  int? dias,
 }) {
   final semAnimacao = _semAnimacao(context);
   return showGeneralDialog(
@@ -380,6 +362,7 @@ Future<void> _telaDeFesta(
       nome: nome,
       texto: texto,
       xp: xp,
+      dias: dias,
     ),
     transitionBuilder: (context, animacao, _, filho) => ScaleTransition(
       scale: CurvedAnimation(parent: animacao, curve: Curves.easeOutBack),
@@ -396,7 +379,11 @@ class _TelaDeFesta extends StatefulWidget {
   final String texto;
   final int xp;
 
+  /// Marco da corrente: mostra o elo (no material dos dias) no lugar do ícone.
+  final int? dias;
+
   const _TelaDeFesta({
+    this.dias,
     required this.cor,
     required this.icone,
     required this.titulo,
@@ -461,11 +448,15 @@ class _TelaDeFestaState extends State<_TelaDeFesta> {
                               color: widget.cor.withValues(alpha: 0.15),
                               border: Border.all(color: widget.cor, width: 3),
                             ),
-                            child: Icon(
-                              widget.icone,
-                              size: 56,
-                              color: widget.cor,
-                            ),
+                            child: widget.dias != null
+                                ? Center(
+                                    child: Elo.dias(widget.dias!, tamanho: 70),
+                                  )
+                                : Icon(
+                                    widget.icone,
+                                    size: 56,
+                                    color: widget.cor,
+                                  ),
                           ),
                         ),
                       ),

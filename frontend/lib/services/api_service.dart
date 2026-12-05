@@ -340,7 +340,7 @@ class ApiService {
     }
   }
 
-  /// A chama (dias seguidos, recorde, meta do dia e a última semana).
+  /// A corrente (dias seguidos, recorde, meta do dia e a última semana).
   /// null = erro (ou servidor antigo, sem a rota).
   static Future<SequenciaModel?> buscarSequencia(String token) async {
     try {
@@ -356,7 +356,7 @@ class ApiService {
     }
   }
 
-  /// Muda a meta diária (3, 5 ou 10 pontos). Devolve a chama atualizada, ou null.
+  /// Muda a meta diária (3, 5 ou 10 pontos). Devolve a corrente atualizada, ou null.
   static Future<SequenciaModel?> definirMetaDiaria(String token, int meta) async {
     try {
       final r = await http

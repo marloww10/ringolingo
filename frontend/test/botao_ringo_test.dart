@@ -10,13 +10,10 @@ Widget _tela(Widget filho, {bool reduzirMovimento = false}) => MaterialApp(
   ),
 );
 
-/// Largura da borda de baixo da tecla (6 solta, 2 apertada).
-double _base(WidgetTester tester) {
-  final caixa = tester.widget<AnimatedContainer>(
-    find.byType(AnimatedContainer),
-  );
-  final borda = (caixa.decoration! as BoxDecoration).border! as Border;
-  return borda.bottom.width;
+/// Quanto a bolha está achatada (1 = solta; menor = apertada).
+double _altura(WidgetTester tester) {
+  final bolha = tester.widget<Transform>(find.byKey(const ValueKey('bolha')));
+  return bolha.transform.storage[5]; // escala no eixo vertical
 }
 
 void main() {
@@ -31,23 +28,23 @@ void main() {
       expect(toques, 1);
     });
 
-    testWidgets('afunda enquanto o dedo está em cima e volta ao soltar', (
+    testWidgets('achata enquanto o dedo está em cima e volta ao soltar', (
       tester,
     ) async {
       await tester.pumpWidget(
         _tela(BotaoRingo(onTap: () {}, child: const Text('Entrar'))),
       );
-      expect(_base(tester), 6);
+      expect(_altura(tester), closeTo(1, 0.001));
 
       final dedo = await tester.startGesture(
         tester.getCenter(find.text('Entrar')),
       );
       await tester.pumpAndSettle();
-      expect(_base(tester), 6 - BotaoRingo.afundar);
+      expect(_altura(tester), closeTo(1 - BotaoRingo.achatar, 0.001));
 
       await dedo.up();
       await tester.pumpAndSettle();
-      expect(_base(tester), 6);
+      expect(_altura(tester), closeTo(1, 0.001));
     });
 
     testWidgets('o tamanho do botão não muda ao apertar', (tester) async {
@@ -76,7 +73,7 @@ void main() {
         tester.getCenter(find.text('Entrar')),
       );
       await tester.pumpAndSettle();
-      expect(_base(tester), 6);
+      expect(_altura(tester), closeTo(1, 0.001));
       await dedo.up();
       final opacidade = tester.widget<AnimatedOpacity>(
         find.byType(AnimatedOpacity),

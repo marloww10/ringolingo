@@ -225,7 +225,7 @@
   "@missaoConcluida": {},
   "conquistaDesbloqueada": "CONQUISTA DESBLOQUEADA",
   "@conquistaDesbloqueada": {},
-  "sequenciaComecou": "Sequência começou!",
+  "sequenciaComecou": "Primeiro elo da corrente!",
   "@sequenciaComecou": {},
   "sequenciaDias": "{n} dias seguidos!",
   "@sequenciaDias": {
@@ -235,9 +235,9 @@
       }
     }
   },
-  "sequenciaVolteAmanha": "Volte amanhã para manter a chama acesa.",
+  "sequenciaVolteAmanha": "Volte amanhã para somar mais um elo.",
   "@sequenciaVolteAmanha": {},
-  "sequenciaMarco": "Que sequência!",
+  "sequenciaMarco": "Que corrente!",
   "@sequenciaMarco": {},
   "estrelasCena": "{n} de 3 estrelas",
   "@estrelasCena": {
@@ -281,7 +281,7 @@
       }
     }
   },
-  "saudOfensivaBrutal": "Ofensiva brutal!",
+  "saudOfensivaBrutal": "Corrente de aço!",
   "@saudOfensivaBrutal": {},
   "saudDiasRitmo": "{dias} dias no ritmo!",
   "@saudDiasRitmo": {
@@ -309,9 +309,9 @@
   "@saudBeloRitmo": {},
   "saudMotor": "Motor aquecido!",
   "@saudMotor": {},
-  "saudBoaOfensiva": "Boa ofensiva!",
+  "saudBoaOfensiva": "Boa corrente!",
   "@saudBoaOfensiva": {},
-  "saudMantenha": "Mantenha a ofensiva!",
+  "saudMantenha": "Mantenha a corrente!",
   "@saudMantenha": {},
   "saudDiasMandou": "{dias} dias! Mandou bem.",
   "@saudDiasMandou": {
@@ -570,7 +570,7 @@
       }
     }
   },
-  "lembreteTituloSequencia": "Não perca sua sequência de {dias} dias!",
+  "lembreteTituloSequencia": "Não quebre sua corrente de {dias} dias!",
   "@lembreteTituloSequencia": {
     "placeholders": {
       "dias": {
@@ -578,7 +578,7 @@
       }
     }
   },
-  "lembreteTituloSequenciaUm": "Não perca sua sequência de 1 dia!",
+  "lembreteTituloSequenciaUm": "Não quebre sua corrente de 1 dia!",
   "@lembreteTituloSequenciaUm": {},
   "lembreteTituloGenerico": "Bora praticar {idioma}?",
   "@lembreteTituloGenerico": {
@@ -588,13 +588,13 @@
       }
     }
   },
-  "lembreteCorpoSequencia": "Mande uma mensagem para um Ringo hoje e continue firme.",
+  "lembreteCorpoSequencia": "Bata a meta de hoje para somar mais um elo.",
   "@lembreteCorpoSequencia": {},
   "lembreteCorpoGenerico": "Seu Ringo está com saudade. 5 minutinhos já fazem diferença!",
   "@lembreteCorpoGenerico": {},
   "lembreteCanalNome": "Lembrete diário",
   "@lembreteCanalNome": {},
-  "lembreteCanalDescricao": "Lembra de praticar para não perder a sequência",
+  "lembreteCanalDescricao": "Lembra de praticar para não quebrar a corrente",
   "@lembreteCanalDescricao": {},
   "falar": "Falar",
   "@falar": {},
@@ -1064,42 +1064,42 @@
   "@baixarMeusDados": {},
   "erroBaixarDados": "Não foi possível baixar seus dados. Tente novamente mais tarde.",
   "@erroBaixarDados": {},
-  "chamaUmDia": "1 dia seguido",
-  "@chamaUmDia": {},
-  "chamaDias": "{n} dias seguidos",
-  "@chamaDias": {
+  "correnteUmDia": "1 dia seguido",
+  "@correnteUmDia": {},
+  "correnteDias": "{n} dias seguidos",
+  "@correnteDias": {
     "placeholders": {
       "n": {
         "type": "String"
       }
     }
   },
-  "chamaApagada": "Acenda sua chama hoje",
-  "@chamaApagada": {},
-  "chamaRecorde": "Recorde: {n}",
-  "@chamaRecorde": {
+  "correnteApagada": "Comece sua corrente hoje",
+  "@correnteApagada": {},
+  "correnteRecorde": "Recorde: {n}",
+  "@correnteRecorde": {
     "placeholders": {
       "n": {
         "type": "String"
       }
     }
   },
-  "chamaMetaBatida": "Meta de hoje batida!",
-  "@chamaMetaBatida": {},
-  "chamaEmRisco": "Pratique hoje para não apagar a chama",
-  "@chamaEmRisco": {},
-  "chamaComoAcender": "Bata a meta de hoje para acender a chama",
-  "@chamaComoAcender": {},
-  "chamaFaltamHoras": "faltam {h}h",
-  "@chamaFaltamHoras": {
+  "correnteMetaBatida": "Meta de hoje batida!",
+  "@correnteMetaBatida": {},
+  "correnteEmRisco": "Pratique hoje para não quebrar a corrente",
+  "@correnteEmRisco": {},
+  "correnteComoAcender": "Bata a meta de hoje para ganhar o primeiro elo",
+  "@correnteComoAcender": {},
+  "correnteFaltamHoras": "faltam {h}h",
+  "@correnteFaltamHoras": {
     "placeholders": {
       "h": {
         "type": "String"
       }
     }
   },
-  "chamaMetaDoDia": "Meta do dia: {feitos} de {meta} pontos",
-  "@chamaMetaDoDia": {
+  "correnteMetaDoDia": "Meta do dia: {feitos} de {meta} pontos",
+  "@correnteMetaDoDia": {
     "placeholders": {
       "feitos": {
         "type": "String"
@@ -1109,15 +1109,15 @@
       }
     }
   },
-  "chamaComoPontua": "1 mensagem = 1 ponto · 1 cena = 5 pontos",
-  "@chamaComoPontua": {},
-  "chamaMudarMeta": "Mudar meta",
-  "@chamaMudarMeta": {},
-  "chamaSemana": "D,S,T,Q,Q,S,S",
-  "@chamaSemana": {},
+  "correnteComoPontua": "1 mensagem = 1 ponto · 1 cena = 5 pontos",
+  "@correnteComoPontua": {},
+  "correnteMudarMeta": "Mudar meta",
+  "@correnteMudarMeta": {},
+  "correnteSemana": "D,S,T,Q,Q,S,S",
+  "@correnteSemana": {},
   "metaTitulo": "Sua meta diária",
   "@metaTitulo": {},
-  "metaDescricao": "A chama só cresce nos dias em que você bate a meta. Abrir o app não conta.",
+  "metaDescricao": "A corrente só ganha um elo nos dias em que você bate a meta. Abrir o app não conta.",
   "@metaDescricao": {},
   "metaLeve": "Leve",
   "@metaLeve": {},
@@ -1175,5 +1175,82 @@
   "conversaLivre": "Conversa livre",
   "@conversaLivre": {},
   "conversaLivreDescricao": "Fale sobre qualquer assunto com um Ringo.",
-  "@conversaLivreDescricao": {}
+  "@conversaLivreDescricao": {},
+  "abaConversa": "Conversa",
+  "@abaConversa": {},
+  "topoNivelFaltam": "Nv. {nivel} · {ringo} em {xp} XP",
+  "@topoNivelFaltam": {
+    "placeholders": {
+      "nivel": {
+        "type": "String"
+      },
+      "ringo": {
+        "type": "String"
+      },
+      "xp": {
+        "type": "String"
+      }
+    }
+  },
+  "topoNivel": "Nv. {nivel} · {xp} XP no total",
+  "@topoNivel": {
+    "placeholders": {
+      "nivel": {
+        "type": "String"
+      },
+      "xp": {
+        "type": "String"
+      }
+    }
+  },
+  "semanticaAbrirCorrente": "Corrente de {n} dias. Toque para ver detalhes",
+  "@semanticaAbrirCorrente": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "metaGarantida": "Elo de hoje garantido!",
+  "@metaGarantida": {},
+  "metaFaltamPontos": "Faltam {n} pontos para o elo de hoje",
+  "@metaFaltamPontos": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "correnteTitulo": "Sua corrente",
+  "@correnteTitulo": {},
+  "correnteMarcos": "Marcos da corrente",
+  "@correnteMarcos": {},
+  "correnteMarcosDescricao": "O elo muda de material quando a corrente chega a cada marco.",
+  "@correnteMarcosDescricao": {},
+  "marcoBronze": "Bronze",
+  "@marcoBronze": {},
+  "marcoPrata": "Prata",
+  "@marcoPrata": {},
+  "marcoOuro": "Ouro",
+  "@marcoOuro": {},
+  "marcoCristal": "Cristal",
+  "@marcoCristal": {},
+  "marcoDias": "{n} dias",
+  "@marcoDias": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "marcoFaltam": "faltam {n}",
+  "@marcoFaltam": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "verConquistas": "Ver conquistas",
+  "@verConquistas": {}
 }

@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:ringolingo/l10n/l10n.dart';
 import 'package:ringolingo/models/cena_model.dart';
+import 'package:ringolingo/models/sequencia_model.dart';
 import 'package:ringolingo/theme/cores.dart';
+import 'package:ringolingo/widgets/anel_progresso.dart';
 import 'package:ringolingo/widgets/botao_ringo.dart';
+import 'package:ringolingo/widgets/elo.dart';
 import 'package:ringolingo/widgets/ringo/ringo_animado.dart';
 
 /// Os temas da trilha, em ordem, com os Ringos de cada um.
@@ -112,7 +115,16 @@ class TrilhaCenas extends StatelessWidget {
   final List<CenaModel> cenas;
   final ValueChanged<CenaModel> aoAbrir;
 
-  const TrilhaCenas({super.key, required this.cenas, required this.aoAbrir});
+  /// A corrente de hoje: o anel em volta do Ringo da cena do dia enche com
+  /// os pontos da meta diária. Sem ela, o anel não aparece.
+  final SequenciaModel? sequencia;
+
+  const TrilhaCenas({
+    super.key,
+    required this.cenas,
+    required this.aoAbrir,
+    this.sequencia,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -132,7 +144,7 @@ class TrilhaCenas extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         if (doDia != null)
-          _CenaDoDia(cena: doDia, aoAbrir: aoAbrir)
+          _CenaDoDia(cena: doDia, aoAbrir: aoAbrir, sequencia: sequencia)
         else
           Container(
             width: double.infinity,
@@ -156,7 +168,8 @@ class TrilhaCenas extends StatelessWidget {
 class _CenaDoDia extends StatelessWidget {
   final CenaModel cena;
   final ValueChanged<CenaModel> aoAbrir;
-  const _CenaDoDia({required this.cena, required this.aoAbrir});
+  final SequenciaModel? sequencia;
+  const _CenaDoDia({required this.cena, required this.aoAbrir, this.sequencia});
 
   @override
   Widget build(BuildContext context) {
@@ -173,7 +186,10 @@ class _CenaDoDia extends StatelessWidget {
         children: [
           Row(
             children: [
-              RingoAnimado(persona: cena.nomePersona, tamanho: 84),
+              AnelDaMeta(
+                sequencia: sequencia,
+                child: RingoAnimado(persona: cena.nomePersona, tamanho: 76),
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -207,6 +223,10 @@ class _CenaDoDia extends StatelessWidget {
                     if (cena.estrelas > 0) ...[
                       const SizedBox(height: 2),
                       _Estrelas(estrelas: cena.estrelas, tamanho: 16),
+                    ],
+                    if (sequencia != null) ...[
+                      const SizedBox(height: 4),
+                      _LinhaDaMeta(sequencia: sequencia!),
                     ],
                   ],
                 ),
@@ -568,4 +588,74 @@ class _Selo extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// A meta de hoje em uma linha: quantos pontos faltam, ou o elo garantido.
+class _LinhaDaMeta extends StatelessWidget {
+  final SequenciaModel sequencia;
+  const _LinhaDaMeta({required this.sequencia});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final s = sequencia;
+    final feita = s.feitaHoje || s.pontosHoje >= s.meta;
+    final cor = feita
+        ? MaterialElo.para(s.atual).cor
+        : (s.emRisco ? Colors.deepOrange : Cores.azulEscuro);
+    return Row(
+      children: [
+        Elo(
+          material: feita ? MaterialElo.para(s.atual) : MaterialElo.apagado,
+          tamanho: 18,
+        ),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            feita
+                ? t.metaGarantida
+                : t.metaFaltamPontos('${s.meta - s.pontosHoje}'),
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: cor,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Anel em volta do Ringo que enche com os pontos da meta diária.
+/// Cheio, ganha a cor do elo da corrente.
+class AnelDaMeta extends StatelessWidget {
+  final SequenciaModel? sequencia;
+  final Widget child;
+  final double espessura;
+
+  const AnelDaMeta({
+    super.key,
+    required this.sequencia,
+    required this.child,
+    this.espessura = 6,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final s = sequencia;
+    if (s == null) return child;
+    final feita = s.feitaHoje || s.pontosHoje >= s.meta;
+    final cor = feita ? MaterialElo.para(s.atual).cor : Cores.azul;
+    return Semantics(
+      label: context.t.correnteMetaDoDia('${s.pontosHoje}', '${s.meta}'),
+      child: AnelProgresso(
+        valor: feita ? 1 : s.progressoHoje,
+        cor: cor,
+        fundo: Cores.azul.withValues(alpha: 0.18),
+        espessura: espessura,
+        child: child,
+      ),
+    );
+  }
 }

@@ -122,7 +122,7 @@ void main() {
     expect(find.text('CONQUISTA DESBLOQUEADA'), findsNothing);
   });
 
-  testWidgets('bateu a meta do dia: aviso da chama', (tester) async {
+  testWidgets('bateu a meta do dia: aviso do elo', (tester) async {
     await tester.pumpWidget(
       _tela(_recompensas(metaConcluidaAgora: true, sequencia: 4)),
     );
@@ -140,7 +140,7 @@ void main() {
     await tester.tap(find.text('festa'));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('7 dias seguidos!'), findsOneWidget);
-    expect(find.text('Que sequência!'), findsOneWidget);
+    expect(find.text('Que corrente!'), findsOneWidget);
     await tester.tap(find.text('Continuar'));
     await tester.pump(const Duration(seconds: 1));
   });

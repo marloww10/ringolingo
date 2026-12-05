@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:ringolingo/l10n/l10n.dart';
@@ -6,17 +8,19 @@ import 'package:ringolingo/services/vibracao.dart';
 import 'package:ringolingo/theme/cores.dart';
 import 'package:ringolingo/widgets/botao_ringo.dart';
 import 'package:ringolingo/widgets/celebracoes.dart';
+import 'package:ringolingo/widgets/elo.dart';
 
-/// Laranja da chama (o mesmo das comemorações de sequência).
-const corChama = Color(0xFFFF7A00);
+/// Azul do elo (a cor da corrente antes do primeiro marco).
+const corElo = Color(0xFF3F7FE8);
 
-/// Card da chama no início: dias seguidos, recorde, a meta de hoje (com a
-/// barra de pontos) e os últimos 7 dias. Tocar abre a escolha da meta.
-class CardChama extends StatelessWidget {
+/// Card da corrente no início: dias seguidos (cada dia com a meta batida é um
+/// elo), recorde, a meta de hoje (com a barra de pontos) e os últimos 7 dias.
+/// Tocar abre a escolha da meta.
+class CardCorrente extends StatelessWidget {
   final SequenciaModel sequencia;
   final VoidCallback aoMudarMeta;
 
-  const CardChama({
+  const CardCorrente({
     super.key,
     required this.sequencia,
     required this.aoMudarMeta,
@@ -31,14 +35,14 @@ class CardChama extends StatelessWidget {
     final String status;
     final Color corStatus;
     if (s.feitaHoje) {
-      status = t.chamaMetaBatida;
+      status = t.correnteMetaBatida;
       corStatus = const Color(0xFF2E9E5B);
     } else if (s.emRisco) {
       final horas = (s.segundosAteMeiaNoite / 3600).ceil().clamp(1, 24);
-      status = '${t.chamaEmRisco} · ${t.chamaFaltamHoras('$horas')}';
-      corStatus = corChama;
+      status = '${t.correnteEmRisco} · ${t.correnteFaltamHoras('$horas')}';
+      corStatus = corElo;
     } else {
-      status = t.chamaComoAcender;
+      status = t.correnteComoAcender;
       corStatus = context.corTextoSuave;
     }
 
@@ -49,23 +53,9 @@ class CardChama extends StatelessWidget {
         decoration: BoxDecoration(
           color: context.corSuperficie,
           borderRadius: BorderRadius.circular(16),
-          border: Border(
-            bottom: BorderSide(
-              color: acesa ? corChama : Colors.grey.shade400,
-              width: 5,
-            ),
-            left: BorderSide(
-              color: acesa ? corChama : Colors.grey.shade400,
-              width: 1.5,
-            ),
-            right: BorderSide(
-              color: acesa ? corChama : Colors.grey.shade400,
-              width: 1.5,
-            ),
-            top: BorderSide(
-              color: acesa ? corChama : Colors.grey.shade400,
-              width: 1.5,
-            ),
+          border: Border.all(
+            color: acesa ? MaterialElo.para(s.atual).cor : Colors.grey.shade400,
+            width: 2,
           ),
         ),
         child: Column(
@@ -73,7 +63,7 @@ class CardChama extends StatelessWidget {
           children: [
             Row(
               children: [
-                _Chama(acesa: acesa, viva: s.feitaHoje),
+                _EloVivo(dias: s.atual, viva: s.feitaHoje),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -83,7 +73,7 @@ class CardChama extends StatelessWidget {
                         NumeroContando(
                           valor: s.atual,
                           formato: (n) =>
-                              n == 1 ? t.chamaUmDia : t.chamaDias('$n'),
+                              n == 1 ? t.correnteUmDia : t.correnteDias('$n'),
                           style: GoogleFonts.poppins(
                             fontSize: 20,
                             fontWeight: FontWeight.w700,
@@ -92,7 +82,7 @@ class CardChama extends StatelessWidget {
                         )
                       else
                         Text(
-                          t.chamaApagada,
+                          t.correnteApagada,
                           style: GoogleFonts.poppins(
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
@@ -119,7 +109,7 @@ class CardChama extends StatelessWidget {
                         size: 22,
                       ),
                       Text(
-                        t.chamaRecorde('${s.recorde}'),
+                        t.correnteRecorde('${s.recorde}'),
                         style: TextStyle(
                           fontSize: 11,
                           color: context.corTextoSuave,
@@ -136,7 +126,7 @@ class CardChama extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    t.chamaMetaDoDia(
+                    t.correnteMetaDoDia(
                       '${s.pontosHoje.clamp(0, s.meta)}',
                       '${s.meta}',
                     ),
@@ -148,7 +138,7 @@ class CardChama extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  t.chamaMudarMeta,
+                  t.correnteMudarMeta,
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -167,16 +157,16 @@ class CardChama extends StatelessWidget {
                 child: LinearProgressIndicator(
                   value: valor,
                   minHeight: 9,
-                  backgroundColor: corChama.withValues(alpha: 0.15),
+                  backgroundColor: corElo.withValues(alpha: 0.15),
                   valueColor: AlwaysStoppedAnimation(
-                    s.feitaHoje ? const Color(0xFF2E9E5B) : corChama,
+                    s.feitaHoje ? const Color(0xFF2E9E5B) : corElo,
                   ),
                 ),
               ),
             ),
             const SizedBox(height: 6),
             Text(
-              t.chamaComoPontua,
+              t.correnteComoPontua,
               style: TextStyle(fontSize: 11, color: context.corTextoSuave),
             ),
           ],
@@ -186,18 +176,19 @@ class CardChama extends StatelessWidget {
   }
 }
 
-/// A chama: acesa (laranja) ou apagada (cinza). Quando a meta de hoje já foi
-/// batida, ela "dança" devagar.
-class _Chama extends StatefulWidget {
-  final bool acesa;
+/// O elo da corrente, no material dos dias seguidos (cinza se ainda não
+/// começou). Quando a meta de hoje já foi batida, ele balança devagar.
+class _EloVivo extends StatefulWidget {
+  final int dias;
   final bool viva;
-  const _Chama({required this.acesa, required this.viva});
+  const _EloVivo({required this.dias, required this.viva});
 
   @override
-  State<_Chama> createState() => _ChamaState();
+  State<_EloVivo> createState() => _EloVivoState();
 }
 
-class _ChamaState extends State<_Chama> with SingleTickerProviderStateMixin {
+class _EloVivoState extends State<_EloVivo>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1400),
@@ -210,7 +201,7 @@ class _ChamaState extends State<_Chama> with SingleTickerProviderStateMixin {
   }
 
   @override
-  void didUpdateWidget(_Chama antigo) {
+  void didUpdateWidget(_EloVivo antigo) {
     super.didUpdateWidget(antigo);
     _ajustar();
   }
@@ -233,51 +224,67 @@ class _ChamaState extends State<_Chama> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final cor = widget.acesa ? corChama : Colors.grey.shade400;
+    final material = MaterialElo.para(widget.dias);
     return Container(
-      width: 52,
-      height: 52,
+      width: 54,
+      height: 54,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: cor.withValues(alpha: 0.14),
+        color: material.cor.withValues(alpha: 0.12),
       ),
       child: AnimatedBuilder(
         animation: _c,
         builder: (context, filho) {
+          // Balança de leve, como um elo pendurado.
           final v = Curves.easeInOut.transform(_c.value);
-          return Transform.scale(
-            scaleX: 1 - 0.05 * v,
-            scaleY: 1 + 0.08 * v,
-            alignment: Alignment.bottomCenter,
-            child: filho,
-          );
+          return Transform.rotate(angle: (v - 0.5) * 0.22, child: filho);
         },
-        child: Icon(Icons.local_fire_department_rounded, size: 34, color: cor),
+        child: Center(child: Elo(material: material, tamanho: 40)),
       ),
     );
   }
 }
 
-/// Os últimos 7 dias: bolinha laranja com check nos dias com a meta batida.
+/// Os últimos 7 dias como uma corrente: cada dia com a meta batida é um anel
+/// cheio, e dias seguidos ficam ligados por um elo.
 class _Semana extends StatelessWidget {
   final SequenciaModel sequencia;
   const _Semana({required this.sequencia});
 
   @override
   Widget build(BuildContext context) {
-    final letras = context.t.chamaSemana.split(',');
+    final letras = context.t.correnteSemana.split(',');
+    final dias = sequencia.semana;
+    final cor = MaterialElo.para(math.max(1, sequencia.atual)).cor;
+    final cinza = Colors.grey.withValues(alpha: 0.35);
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        for (final d in sequencia.semana)
+        for (var i = 0; i < dias.length; i++) ...[
+          if (i > 0)
+            // O elo entre dois dias seguidos com a meta batida.
+            Expanded(
+              child: Container(
+                height: 5,
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: dias[i].feito && dias[i - 1].feito
+                      ? cor
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+            ),
           Column(
             children: [
               Text(
-                letras.length == 7 ? letras[d.dia.weekday % 7] : '',
+                letras.length == 7 ? letras[dias[i].dia.weekday % 7] : '',
                 style: TextStyle(
                   fontSize: 11,
-                  fontWeight: d.hoje ? FontWeight.w800 : FontWeight.w500,
-                  color: d.hoje ? context.corTextoForte : context.corTextoSuave,
+                  fontWeight: dias[i].hoje ? FontWeight.w800 : FontWeight.w500,
+                  color: dias[i].hoje
+                      ? context.corTextoForte
+                      : context.corTextoSuave,
                 ),
               ),
               const SizedBox(height: 4),
@@ -287,23 +294,21 @@ class _Semana extends StatelessWidget {
                 height: 28,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: d.feito
-                      ? corChama
-                      : (d.hoje ? Colors.transparent : context.corBolha),
-                  border: d.hoje && !d.feito
-                      ? Border.all(color: corChama, width: 2)
-                      : null,
+                  color: dias[i].feito ? cor.withValues(alpha: 0.15) : null,
+                  border: Border.all(
+                    color: dias[i].feito
+                        ? cor
+                        : (dias[i].hoje ? cor.withValues(alpha: 0.6) : cinza),
+                    width: dias[i].feito ? 5 : 2,
+                  ),
                 ),
-                child: d.feito
-                    ? const Icon(
-                        Icons.check_rounded,
-                        size: 17,
-                        color: Colors.white,
-                      )
+                child: dias[i].feito
+                    ? Icon(Icons.check_rounded, size: 13, color: cor)
                     : null,
               ),
             ],
           ),
+        ],
       ],
     );
   }
@@ -355,11 +360,11 @@ Future<int?> escolherMetaDiaria(BuildContext context, int atual) {
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: meta == atual
-                          ? corChama.withValues(alpha: 0.10)
+                          ? corElo.withValues(alpha: 0.10)
                           : context.corBolha,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: meta == atual ? corChama : Colors.transparent,
+                        color: meta == atual ? corElo : Colors.transparent,
                         width: 2,
                       ),
                     ),
@@ -414,10 +419,7 @@ Future<int?> escolherMetaDiaria(BuildContext context, int atual) {
                           ),
                         ),
                         if (meta == atual)
-                          const Icon(
-                            Icons.check_circle_rounded,
-                            color: corChama,
-                          ),
+                          const Icon(Icons.check_circle_rounded, color: corElo),
                       ],
                     ),
                   ),

@@ -6,6 +6,7 @@ import 'package:ringolingo/widgets/botao_ringo.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:ringolingo/widgets/aceite_termos.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:ringolingo/pages/conquista_page.dart';
 import 'package:ringolingo/pages/main_page.dart';
 import 'package:ringolingo/pages/correcoes_page.dart';
 import 'package:ringolingo/pages/language_selection_page.dart';
@@ -313,9 +314,10 @@ class _PerfilPageState extends State<PerfilPage> {
 
                   // Conquistas
                   ToqueComEscala(
-                    onTap: () async {
-                      MainPage.irPara(MainPage.conquistas);
-                    },
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => ConquistasPage()),
+                    ),
                     child: _itemCard(
                       icon: Icons.emoji_events_rounded,
                       label: context.t.abaConquistas,

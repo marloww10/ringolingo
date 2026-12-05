@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:ringolingo/services/vibracao.dart';
 import 'package:flutter/services.dart';
-import 'package:ringolingo/pages/conquista_page.dart';
+import 'package:ringolingo/pages/conversa_page.dart';
 import 'package:ringolingo/pages/home_page.dart';
 import 'package:ringolingo/pages/perfil_page.dart';
 import 'package:ringolingo/pages/ranking_page.dart';
@@ -14,8 +14,8 @@ class MainPage extends StatefulWidget {
   const MainPage({super.key});
 
   static const inicio = 0;
-  static const ranking = 1;
-  static const conquistas = 2;
+  static const conversa = 1;
+  static const ranking = 2;
   static const perfil = 3;
 
   /// Aba atual. Qualquer tela pode trocar, ex.: `MainPage.irPara(MainPage.ranking)`.
@@ -28,8 +28,8 @@ class MainPage extends StatefulWidget {
 }
 
 class _MainPageState extends State<MainPage> {
-  // Ranking, Conquistas e Perfil são recriados ao entrar na aba, para
-  // mostrar dados atualizados (XP e conquistas mudam depois de conversar).
+  // Conversa, Ranking e Perfil são recriados ao entrar na aba, para
+  // mostrar dados atualizados (XP e prévias mudam depois de conversar).
   final _versoes = [0, 0, 0, 0];
   int _abaAnterior = MainPage.aba.value;
 
@@ -102,12 +102,12 @@ class _MainPageState extends State<MainPage> {
             // XP do cabeçalho refletem o que mudou nas outras abas.
             HomePage(),
             KeyedSubtree(
-              key: ValueKey('ranking${_versoes[1]}'),
-              child: const RankingPage(),
+              key: ValueKey('conversa${_versoes[1]}'),
+              child: const ConversaPage(),
             ),
             KeyedSubtree(
-              key: ValueKey('conquistas${_versoes[2]}'),
-              child: ConquistasPage(),
+              key: ValueKey('ranking${_versoes[2]}'),
+              child: const RankingPage(),
             ),
             KeyedSubtree(
               key: ValueKey('perfil${_versoes[3]}'),
@@ -125,14 +125,14 @@ class _MainPageState extends State<MainPage> {
               context.t.abaInicio,
             ),
             _ItemBarra(
+              Icons.chat_bubble_outline_rounded,
+              Icons.chat_bubble_rounded,
+              context.t.abaConversa,
+            ),
+            _ItemBarra(
               Icons.leaderboard_outlined,
               Icons.leaderboard_rounded,
               context.t.abaRanking,
-            ),
-            _ItemBarra(
-              Icons.emoji_events_outlined,
-              Icons.emoji_events_rounded,
-              context.t.abaConquistas,
             ),
             _ItemBarra(
               Icons.person_outline_rounded,

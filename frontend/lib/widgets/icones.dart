@@ -21,7 +21,7 @@ abstract final class Icones {
     'Orador' => Icons.record_voice_over_outlined,
     'Acumulador' => Icons.savings_outlined,
     'Veterano' => Icons.military_tech_outlined,
-    'Dedicado' => Icons.local_fire_department_outlined,
+    'Dedicado' => Icons.link_rounded,
     'Aprendiz' => Icons.school_outlined,
     'Evoluído' => Icons.trending_up_rounded,
     'Colecionador' => Icons.groups_outlined,
